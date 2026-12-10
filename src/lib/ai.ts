@@ -427,7 +427,7 @@ export function sanitizeBody(raw: any, facts: Fact[], vibes: boolean): ReviewBod
     })(),
     goals: (raw?.goals ?? []).map((g: unknown) => clip(g, 160)).filter(Boolean).slice(0, 3),
     decision,
-    decisionNote: clip(raw?.decisionNote, 200),
+    decisionNote: clip(raw?.decisionNote, 360),
   };
 }
 

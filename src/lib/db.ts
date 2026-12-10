@@ -17,12 +17,12 @@ export function dailyCreditBudget(now = new Date()): number {
   if (Number.isFinite(override) && override > 0) return override;
   const day = now.toISOString().slice(0, 10);
   if (day < '2026-12-15') return 8;
-  if (day <= '2026-12-18') return 20; // judging and finale
+  if (day <= '2026-12-18') return 15; // judging and finale
   return 4;
 }
 
 /** Hard ceiling on public AI spend from Dec 11 on (earlier rows were setup and testing). */
-export const TOTAL_CREDIT_BUDGET = Number(process.env.STACK_RANKED_TOTAL_CREDITS || 110);
+export const TOTAL_CREDIT_BUDGET = Number(process.env.STACK_RANKED_TOTAL_CREDITS || 90);
 
 
 interface ReviewRow {
@@ -168,8 +168,8 @@ export async function stats() {
       (SELECT COUNT(*) FROM reviews WHERE decision = 'Promoted') AS promoted,
       (SELECT COUNT(*) FROM reviews WHERE decision = 'Performance Improvement Plan') AS pip,
       (SELECT COUNT(*) FROM feedback WHERE status = 'approved') AS feedback,
-      (SELECT AVG(credits) FROM reviews WHERE requested_via <> 'seed') AS avg_credits,
-      (SELECT AVG(duration_ms) FROM reviews WHERE requested_via <> 'seed') AS avg_ms,
+      (SELECT AVG(credits) FROM reviews) AS avg_credits,
+      (SELECT AVG(duration_ms) FROM reviews) AS avg_ms,
       (SELECT COALESCE(SUM(jsonb_array_length(sources)), 0) FROM reviews) AS sources`;
   const r = rows[0];
   return {
@@ -262,4 +262,9 @@ export async function totalCreditsSpent(): Promise<number> {
   const rows = await db().sql<{ total: string | null }>`
     SELECT SUM(credits) AS total FROM usage_daily WHERE day >= DATE '2026-12-11'`;
   return Number(rows[0]?.total ?? 0);
+}
+
+export async function allSlugs(limit = 5000): Promise<{ slug: string; created_at: string }[]> {
+  return db().sql<{ slug: string; created_at: string }>`
+    SELECT slug, created_at FROM reviews ORDER BY created_at DESC LIMIT ${limit}`;
 }

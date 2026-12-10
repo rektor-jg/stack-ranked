@@ -27,6 +27,30 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
   title="Stack Ranked · What if Netlify were your employee?"
   description="Type any company, tool or habit. Our HR system pulls its real 2026 record from the web and writes its annual performance review: ratings, cited achievements, and a decision. Promoted, or PIP?"
   current="home"
+  jsonLd={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Stack Ranked',
+      url: 'https://stack-ranked.netlify.app/',
+      description: 'Satirical 2026 performance reviews of companies, tools and habits, built from real, cited 2026 events.',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: 'https://stack-ranked.netlify.app/?q={search_term_string}',
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Stack Ranked',
+      url: 'https://stack-ranked.netlify.app/',
+      applicationCategory: 'EntertainmentApplication',
+      operatingSystem: 'Any',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      genre: 'Satire',
+    },
+  ]}
 >
   <section class="wrap hero">
     <div class="pitch">
@@ -73,7 +97,7 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
 
     {example && (
       <a class="example card" href={`/r/${example.slug}`} aria-label={`Example: ${example.displayName}'s review`}>
-        <p class="ex-label">Example review</p>
+        <div class="ex-band"><span>Example review</span><span>Form SR-26</span></div>
         <div class="ex-head">
           <span class="avatar" style={`--hue:${hue(example.slug)}`} aria-hidden="true">{initials(example.displayName)}</span>
           <div class="ex-who">
@@ -141,13 +165,13 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
       )}
     </div>
 
-    <div class="card how">
+    <div class="how">
       <h2>How the review is made</h2>
-      <ol>
-        <li><strong>Intake.</strong> A fast model checks it's a thing, not a person.</li>
-        <li><strong>Research.</strong> A web-search model finds what really happened to it in 2026, with sources.</li>
-        <li><strong>Review.</strong> A second model writes the review. Achievements may only restate cited facts.</li>
-        <li><strong>Compliance.</strong> A third model, from another provider, flags any claim its source doesn't support.</li>
+      <ol class="how-steps">
+        <li class="card"><span class="eyebrow">01</span><strong>Intake</strong><span>A fast model checks it's a thing, not a person.</span></li>
+        <li class="card"><span class="eyebrow">02</span><strong>Research</strong><span>A web-search model finds what really happened to it in 2026, with sources.</span></li>
+        <li class="card"><span class="eyebrow">03</span><strong>Review</strong><span>A second model writes it. Achievements may only restate cited facts.</span></li>
+        <li class="card"><span class="eyebrow">04</span><strong>Compliance</strong><span>A third model, from another provider, flags claims its source doesn't support.</span></li>
       </ol>
       <p class="muted small">
         All four steps run through <strong>Netlify AI Gateway</strong>. Every review is filed in <strong>Netlify Database</strong>,
@@ -174,6 +198,9 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
   .rot {
     color: var(--brand);
     white-space: nowrap;
+  }
+  h1 {
+    letter-spacing: -0.04em;
   }
   .lede {
     font-size: 1.1rem;
@@ -240,7 +267,7 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
   }
   .chip:hover {
     color: var(--brand-ink);
-    border-color: #bcd0ff;
+    border-color: #8efbf7;
     background: var(--brand-soft);
   }
 
@@ -375,6 +402,7 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
   /* example card */
   .example {
     display: block;
+    overflow: hidden;
     padding: 1.25rem;
     color: inherit;
     text-decoration: none !important;
@@ -388,18 +416,29 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
   .example p {
     margin: 0;
   }
-  .ex-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+  .ex-band {
+    display: flex;
+    justify-content: space-between;
+    margin: -1.25rem -1.25rem 1.1rem;
+    padding: 0.85rem 1.25rem 2.4rem;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: linear-gradient(120deg, #ff7542 0%, #df5adc 45%, #316bf4 100%);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 0.66rem;
     text-transform: uppercase;
-    color: var(--brand);
-    margin-bottom: 0.75rem !important;
+    letter-spacing: 0.04em;
+  }
+  .ex-head .avatar {
+    margin-top: -2.6rem;
+    width: 56px;
+    height: 56px;
+    box-shadow: 0 0 0 4px #fff;
   }
   .ex-head {
     display: flex;
     gap: 0.75rem;
-    align-items: center;
+    align-items: flex-start;
   }
   .ex-who {
     flex: 1;
@@ -488,10 +527,39 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
   /* lower */
   .lower {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
+    gap: 2rem;
     padding-bottom: 1rem;
+  }
+  .how h2 {
+    font-size: clamp(1.6rem, 3.5vw, 2.4rem) !important;
+    margin: 0 0 1rem !important;
+    text-align: center;
+  }
+  .how-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .how-steps li {
+    display: grid;
+    gap: 0.35rem;
+    align-content: start;
+    padding: 1.1rem 1.2rem 1.3rem;
+    font-size: 0.9rem;
+    color: var(--text-2);
+  }
+  .how-steps strong {
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-top: 0.4rem;
+  }
+  .how > p {
+    text-align: center;
   }
   .table-card {
     overflow: hidden;
@@ -548,17 +616,7 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
   .pad {
     padding: 0 1.25rem 1.25rem;
   }
-  .how {
-    padding: 1.1rem 1.25rem;
-  }
-  .how ol {
-    margin: 0.75rem 0;
-    padding-left: 1.2rem;
-    display: grid;
-    gap: 0.45rem;
-    font-size: 0.9rem;
-    color: var(--text-2);
-  }
+
   .small {
     font-size: 0.85rem;
     margin: 0;
@@ -568,6 +626,9 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
     .hero,
     .lower {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .how-steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .hero {
       padding-top: 2rem;
@@ -607,6 +668,9 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
     }
     .chips-label {
       display: none;
+    }
+    .how-steps {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

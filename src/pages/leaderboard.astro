@@ -18,6 +18,19 @@ const top = ranked[0];
   description="Every company, tool and habit HR reviewed in 2026, stack-ranked by overall rating and how often its file was pulled."
   path="/leaderboard"
   current="leaderboard"
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'The 2026 Stack Rank',
+    itemListOrder: 'https://schema.org/ItemListOrderDescending',
+    numberOfItems: ranked.length,
+    itemListElement: ranked.slice(0, 50).map((r, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: r.display_name,
+      url: `https://stack-ranked.netlify.app/r/${r.slug}`,
+    })),
+  }}
 >
   <div class="wrap page">
     <header class="ph">

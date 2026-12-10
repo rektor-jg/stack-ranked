@@ -23,6 +23,7 @@ const body = `# Stack Ranked
 - [Stack rank](https://stack-ranked.netlify.app/leaderboard): every reviewed subject, ranked
 - [How it works](https://stack-ranked.netlify.app/built): pipeline, primitives, live counters
 - [Source code](https://github.com/rektor-jg/stack-ranked)
+- [Sitemap](https://stack-ranked.netlify.app/sitemap.xml): every filed review
 
 ## MCP server
 

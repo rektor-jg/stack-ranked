@@ -36,6 +36,22 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
   path={`/r/${review.slug}`}
   ogImage={`/og/${review.slug}.png`}
   markdownHref={`/r/${review.slug}.md`}
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: `${review.displayName}: 2026 Annual Performance Review`,
+    alternativeHeadline: review.body.jobTitle,
+    description,
+    genre: 'Satire',
+    about: { '@type': 'Thing', name: review.displayName },
+    datePublished: review.createdAt,
+    image: `https://stack-ranked.netlify.app/og/${review.slug}.png`,
+    url: `https://stack-ranked.netlify.app/r/${review.slug}`,
+    author: { '@type': 'Organization', name: 'Stack Ranked' },
+    publisher: { '@type': 'Organization', name: 'Stack Ranked' },
+    citation: review.sources.map((s) => s.url),
+    isAccessibleForFree: true,
+  }}
 >
   <div class="wrap page">
     <p class="crumbs no-print"><a href="/">Reviews</a> / <a href="/leaderboard">2026 cycle</a> / {review.displayName}</p>

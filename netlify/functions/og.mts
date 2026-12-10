@@ -11,24 +11,23 @@ import { decisionLabel, hue, initials } from '../../src/lib/ui';
 /** GET /og/{slug}.png → 1200×630 share card for a review. /og/_home.png → site card. */
 
 const C = {
-  bg: '#f4f6fa',
+  bg: '#f7f6f4',
   surface: '#ffffff',
-  border: '#e3e7ef',
-  text: '#121a2b',
-  text2: '#4a5568',
-  text3: '#6b7486',
-  brand: '#1d4ed8',
-  brandSoft: '#e8efff',
-  star: '#f2a516',
-  starOff: '#d9dee8',
+  border: '#e7e5e0',
+  text: '#131619',
+  text2: '#4a4741',
+  text3: '#6f6b63',
+  brand: '#016968',
+  star: '#f0a81c',
+  starOff: '#dcd9d2',
 };
 
 const PILL: Record<string, [string, string]> = {
-  Promoted: ['#e3f5e9', '#15803d'],
-  'Performance Improvement Plan': ['#fde8e6', '#c2261d'],
-  'Lateral Move': ['#fdf1df', '#b45309'],
-  'Promoted to Legacy': ['#f0e9ff', '#6d28d9'],
-  Retained: ['#e8efff', '#1e3a8a'],
+  Promoted: ['#e7fce9', '#1d7a3b'],
+  'Performance Improvement Plan': ['#ffeceb', '#c4243a'],
+  'Lateral Move': ['#fdf6e8', '#8c6919'],
+  'Promoted to Legacy': ['#fdf3fe', '#612d68'],
+  Retained: ['#f3f7ff', '#0049d0'],
 };
 
 function asset(rel: string): string {
@@ -39,22 +38,22 @@ function asset(rel: string): string {
   return join(process.cwd(), rel);
 }
 
-type Font = { name: string; data: Buffer; weight: 400 | 600 | 800; style: 'normal' };
+type Font = { name: string; data: Buffer; weight: 400 | 600 | 700; style: 'normal' };
 let setup: Promise<Font[]> | null = null;
 function init() {
   if (!setup) {
     setup = (async () => {
       await initWasm(await readFile(asset('node_modules/@resvg/resvg-wasm/index_bg.wasm')));
-      const [r, sb, xb, mono] = await Promise.all([
-        readFile(asset('og-assets/inter-latin-400-normal.woff')),
-        readFile(asset('og-assets/inter-latin-600-normal.woff')),
-        readFile(asset('og-assets/inter-latin-800-normal.woff')),
-        readFile(asset('og-assets/ibm-plex-mono-latin-400-normal.woff')),
+      const [r, sb, b, mono] = await Promise.all([
+        readFile(asset('og-assets/instrument-sans-latin-400-normal.woff')),
+        readFile(asset('og-assets/instrument-sans-latin-600-normal.woff')),
+        readFile(asset('og-assets/instrument-sans-latin-700-normal.woff')),
+        readFile(asset('og-assets/martian-mono-latin-400-normal.woff')),
       ]);
       return [
-        { name: 'Inter', data: r, weight: 400, style: 'normal' },
-        { name: 'Inter', data: sb, weight: 600, style: 'normal' },
-        { name: 'Inter', data: xb, weight: 800, style: 'normal' },
+        { name: 'Sans', data: r, weight: 400, style: 'normal' },
+        { name: 'Sans', data: sb, weight: 600, style: 'normal' },
+        { name: 'Sans', data: b, weight: 700, style: 'normal' },
         { name: 'Mono', data: mono, weight: 400, style: 'normal' },
       ];
     })();
@@ -72,12 +71,12 @@ function logo(): Node {
   return el(
     { alignItems: 'center', gap: 12 },
     el(
-      { width: 34, height: 34, borderRadius: 9, background: C.brand, alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4 },
+      { width: 34, height: 34, borderRadius: 9, backgroundImage: 'linear-gradient(135deg, #ff7542 0%, #df5adc 55%, #316bf4 100%)', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4 },
       el({ width: 16, height: 4, borderRadius: 2, background: '#fff' }, ''),
       el({ width: 16, height: 4, borderRadius: 2, background: '#fff' }, ''),
       el({ width: 16, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.55)' }, ''),
     ),
-    el({ fontFamily: 'Inter', fontWeight: 800, fontSize: 26, color: C.text }, 'Stack Ranked'),
+    el({ fontFamily: 'Sans', fontWeight: 700, fontSize: 26, color: C.text }, 'Stack Ranked'),
   );
 }
 
@@ -102,7 +101,7 @@ function stars(rating: number, size = 34): Node {
 function pill(decision: string, size = 26): Node {
   const [bg, fg] = PILL[decision] ?? PILL.Retained;
   return el(
-    { alignItems: 'center', gap: Math.round(size * 0.4), background: bg, color: fg, borderRadius: 999, padding: `${Math.round(size * 0.38)}px ${Math.round(size * 0.85)}px`, fontFamily: 'Inter', fontWeight: 800, fontSize: size, letterSpacing: 1.5 },
+    { alignItems: 'center', gap: Math.round(size * 0.4), background: bg, color: fg, borderRadius: 999, padding: `${Math.round(size * 0.38)}px ${Math.round(size * 0.85)}px`, fontFamily: 'Mono', fontSize: Math.round(size * 0.8), letterSpacing: 1 },
     el({ width: Math.round(size * 0.45), height: Math.round(size * 0.45), borderRadius: 999, background: fg }, ''),
     decisionLabel(decision).toUpperCase(),
   );
@@ -111,9 +110,9 @@ function pill(decision: string, size = 26): Node {
 function frame(inner: Node[]): Node {
   return el(
     { width: 1200, height: 630, background: C.bg, padding: '40px 56px', boxSizing: 'border-box', flexDirection: 'column', gap: 28 },
-    el({ justifyContent: 'space-between', alignItems: 'center' }, logo(), el({ fontFamily: 'Inter', fontSize: 22, color: C.text3, border: `2px solid ${C.border}`, borderRadius: 999, padding: '6px 18px' }, 'Review cycle 2026')),
+    el({ justifyContent: 'space-between', alignItems: 'center' }, logo(), el({ fontFamily: 'Sans', fontSize: 22, color: C.text3, border: `2px solid ${C.border}`, borderRadius: 999, padding: '6px 18px' }, 'Review cycle 2026')),
     el(
-      { flexGrow: 1, flexDirection: 'column', background: C.surface, border: `2px solid ${C.border}`, borderRadius: 20, padding: '40px 48px', boxShadow: '0 16px 40px rgba(16,24,40,0.10)' },
+      { flexGrow: 1, flexDirection: 'column', background: C.surface, border: '2px solid #efede8', borderRadius: 28, padding: '40px 48px' },
       ...inner,
     ),
   );
@@ -122,22 +121,22 @@ function frame(inner: Node[]): Node {
 function sample(name: string, decision: string): Node {
   return el(
     { alignItems: 'center', gap: 12, marginRight: 18 },
-    el({ fontFamily: 'Inter', fontWeight: 600, fontSize: 24, color: C.text }, name),
+    el({ fontFamily: 'Sans', fontWeight: 600, fontSize: 24, color: C.text }, name),
     pill(decision, 18),
   );
 }
 
 function homeCard(): Node {
   return frame([
-    el({ fontFamily: 'Inter', fontWeight: 600, fontSize: 22, color: C.text3, letterSpacing: 2 }, '2026 PERFORMANCE REVIEWS'),
+    el({ fontFamily: 'Mono', fontSize: 18, color: C.text3 }, '2026 PERFORMANCE REVIEWS'),
     el(
-      { marginTop: 14, fontFamily: 'Inter', fontWeight: 800, fontSize: 76, lineHeight: 1.05, color: C.text, flexWrap: 'wrap' },
+      { marginTop: 14, fontFamily: 'Sans', fontWeight: 700, fontSize: 80, lineHeight: 1.02, letterSpacing: -3, color: C.text, flexWrap: 'wrap' },
       'What if ',
       el({ color: C.brand, marginLeft: 18, marginRight: 18 }, 'Netlify'),
       'were your employee?',
     ),
     el(
-      { marginTop: 22, fontFamily: 'Inter', fontSize: 30, color: C.text2, lineHeight: 1.35 },
+      { marginTop: 22, fontFamily: 'Sans', fontSize: 30, color: C.text2, lineHeight: 1.35 },
       'Type any company, tool or habit. Promoted, or PIP?',
     ),
     el(
@@ -166,18 +165,18 @@ export default async (req: Request, context: Context) => {
     const nameSize = name.length > 24 ? 52 : name.length > 16 ? 62 : 72;
     const title = b.jobTitle.length > 64 ? b.jobTitle.slice(0, 62).replace(/\s+\S*$/, '') + '…' : b.jobTitle;
     node = frame([
-      el({ fontFamily: 'Inter', fontWeight: 600, fontSize: 22, color: C.text3, letterSpacing: 2 }, '2026 ANNUAL PERFORMANCE REVIEW'),
+      el({ fontFamily: 'Mono', fontSize: 18, color: C.text3 }, '2026 ANNUAL PERFORMANCE REVIEW'),
       el(
         { marginTop: 22, alignItems: 'center', gap: 28 },
         el(
-          { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', background: `hsl(${h}, 75%, 92%)`, color: `hsl(${h}, 55%, 30%)`, fontFamily: 'Inter', fontWeight: 800, fontSize: 42, flexShrink: 0 },
+          { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', backgroundImage: `linear-gradient(135deg, hsl(${h}, 95%, 78%), hsl(${(h + 70) % 360}, 90%, 70%))`, color: C.text, fontFamily: 'Sans', fontWeight: 700, fontSize: 42, flexShrink: 0 },
           initials(name),
         ),
         el(
           { flexDirection: 'column', flexGrow: 1, flexShrink: 1 },
-          el({ fontFamily: 'Inter', fontWeight: 800, fontSize: nameSize, color: C.text, lineHeight: 1.05 }, name),
-          el({ marginTop: 10, fontFamily: 'Inter', fontWeight: 600, fontSize: 28, color: C.text2, lineHeight: 1.25 }, title),
-          el({ marginTop: 10, fontFamily: 'Inter', fontSize: 22, color: C.text3 }, `Reports to ${b.manager.length > 48 ? b.manager.slice(0, 46) + '…' : b.manager}`),
+          el({ fontFamily: 'Sans', fontWeight: 700, fontSize: nameSize, letterSpacing: -2, color: C.text, lineHeight: 1.05 }, name),
+          el({ marginTop: 10, fontFamily: 'Sans', fontWeight: 600, fontSize: 28, color: C.text2, lineHeight: 1.25 }, title),
+          el({ marginTop: 10, fontFamily: 'Sans', fontSize: 22, color: C.text3 }, `Reports to ${b.manager.length > 48 ? b.manager.slice(0, 46) + '…' : b.manager}`),
         ),
       ),
       el(
@@ -185,7 +184,7 @@ export default async (req: Request, context: Context) => {
         el(
           { alignItems: 'center', gap: 18 },
           stars(b.rating),
-          el({ fontFamily: 'Inter', fontWeight: 600, fontSize: 28, color: C.text }, RATING_LABELS[b.rating]),
+          el({ fontFamily: 'Sans', fontWeight: 600, fontSize: 28, color: C.text }, RATING_LABELS[b.rating]),
         ),
         pill(b.decision),
       ),
