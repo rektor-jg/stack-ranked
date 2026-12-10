@@ -65,7 +65,10 @@ export async function runReview(input: string, via: Review['requestedVia'], emit
     emit({ stage: 'refused', reason: 'budget', message: REFUSAL_MESSAGES.budget });
     return;
   }
-  const settle = (credits: number, newReview: boolean) => recordSpend(credits - reserved, newReview);
+  // Seeding by the admin endpoint doesn't count against the public daily budget.
+  const settle = async (credits: number, newReview: boolean) => {
+    if (via !== 'seed') await recordSpend(credits - reserved, newReview);
+  };
 
   const ledger = new Ledger();
   try {
