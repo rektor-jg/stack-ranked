@@ -222,28 +222,44 @@ export async function deleteReview(slug: string): Promise<void> {
 }
 
 /**
- * Atomically reserve credits for a new review against the daily budget.
- * Returns false (and reserves nothing) when the reservation would exceed it.
+ * Atomically reserve credits against both the daily budget and the overall ceiling.
+ * Check and reservation run in one transaction under an advisory lock, so concurrent
+ * requests can't both pass the check. Returns false (reserving nothing) when over budget.
  */
 export async function reserveBudget(amount: number, budget = dailyCreditBudget()): Promise<boolean> {
   if (amount > budget) return false;
-  if ((await totalCreditsSpent()) + amount > TOTAL_CREDIT_BUDGET) return false;
-  const rows = await db().sql<{ credits: string }>`
-    INSERT INTO usage_daily (day, credits, reviews) VALUES (CURRENT_DATE, ${amount}, 0)
-    ON CONFLICT (day) DO UPDATE SET credits = usage_daily.credits + EXCLUDED.credits
-    WHERE usage_daily.credits + EXCLUDED.credits <= ${budget}
-    RETURNING credits`;
-  return rows.length > 0;
+  const client = await db().pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(4207)');
+    const { rows } = await client.query(
+      `SELECT
+         COALESCE((SELECT credits FROM usage_daily WHERE day = CURRENT_DATE), 0) AS today,
+         COALESCE((SELECT SUM(credits) FROM usage_daily WHERE day >= DATE '2026-12-11'), 0) AS total`,
+    );
+    const today = Number(rows[0].today);
+    const total = Number(rows[0].total);
+    if (today + amount > budget || total + amount > TOTAL_CREDIT_BUDGET) {
+      await client.query('ROLLBACK');
+      return false;
+    }
+    await client.query(
+      `INSERT INTO usage_daily (day, credits, reviews) VALUES (CURRENT_DATE, $1, 0)
+       ON CONFLICT (day) DO UPDATE SET credits = usage_daily.credits + EXCLUDED.credits`,
+      [amount],
+    );
+    await client.query('COMMIT');
+    return true;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export async function totalCreditsSpent(): Promise<number> {
   const rows = await db().sql<{ total: string | null }>`
     SELECT SUM(credits) AS total FROM usage_daily WHERE day >= DATE '2026-12-11'`;
   return Number(rows[0]?.total ?? 0);
-}
-
-/** True when there is budget left today and overall for a small AI call (e.g. moderation). */
-export async function hasBudget(amount = 0.1): Promise<boolean> {
-  const [today, total] = await Promise.all([creditsSpentToday(), totalCreditsSpent()]);
-  return today + amount <= dailyCreditBudget() && total + amount <= TOTAL_CREDIT_BUDGET;
 }

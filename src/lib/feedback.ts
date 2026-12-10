@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import { Ledger, moderateFeedback } from './ai';
 import {
   findReview,
-  hasBudget,
   insertFeedback,
   recentFeedbackCount,
   recordSpend,
+  reserveBudget,
 } from './db';
 
 const SALT = process.env.STACK_RANKED_SALT || process.env.SITE_ID || 'stack-ranked';
@@ -43,14 +43,15 @@ export async function submitFeedback(
   }
 
   // Moderation calls the AI Gateway too, so it respects the same daily budget.
-  if (!(await hasBudget())) {
+  const RESERVE = 0.1;
+  if (!(await reserveBudget(RESERVE))) {
     return { status: 503, approved: false, message: 'HR is out of office today. Try again tomorrow.' };
   }
 
   const ledger = new Ledger();
   const approved = await moderateFeedback(ledger, review.displayName, body);
   await insertFeedback(review.slug, body, approved ? 'approved' : 'rejected', via, ipHash);
-  await recordSpend(ledger.credits, false);
+  await recordSpend(ledger.credits - RESERVE, false);
 
   return approved
     ? { status: 201, approved: true, message: 'Filed. It is now part of the permanent record.' }
