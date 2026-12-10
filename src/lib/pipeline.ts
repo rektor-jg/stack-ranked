@@ -109,7 +109,7 @@ export async function runReview(input: string, via: Review['requestedVia'], emit
 
     if (body.achievements.length) {
       emit({ stage: 'compliance' });
-      body = await compliance(ledger, body, facts);
+      body = await compliance(ledger, canonicalName, body, facts);
     }
 
     const usedSourceIds = new Set(body.achievements.flatMap((a) => a.sourceIds));

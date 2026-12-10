@@ -464,7 +464,7 @@ export async function moderateFeedback(ledger: Ledger, subject: string, text: st
 // against the fact it cites, and redacts anything unsupported.
 // ---------------------------------------------------------------------------
 
-export async function compliance(ledger: Ledger, body: ReviewBody, facts: Fact[]): Promise<ReviewBody> {
+export async function compliance(ledger: Ledger, subject: string, body: ReviewBody, facts: Fact[]): Promise<ReviewBody> {
   if (!body.achievements.length) return body;
   const factById = new Map(facts.map((f) => [f.id, f]));
   const items = body.achievements.map((a, i) => ({
@@ -481,7 +481,7 @@ export async function compliance(ledger: Ledger, body: ReviewBody, facts: Fact[]
         {
           role: 'system',
           content:
-            'You are a strict compliance checker. For each claim, decide whether every concrete detail in it (numbers, dates, names, events) is supported by its evidence. Tone and opinion words do not matter. Reply with JSON only: {"verdicts":[{"index":0,"supported":true,"note":"short reason"}]}',
+            `You are a strict compliance checker for performance reviews of "${subject}". In each claim, "the subject", "it" or an omitted subject all mean "${subject}", and evidence that is about ${subject} counts as linked to it. For each claim, decide whether every concrete detail (numbers, dates, names, events) is supported by its evidence. Flag only details the evidence does not contain or contradicts; ignore tone, opinion words and paraphrasing. Reply with JSON only: {"verdicts":[{"index":0,"supported":true,"note":"short reason"}]}`,
         },
         { role: 'user', content: JSON.stringify(items) },
       ],

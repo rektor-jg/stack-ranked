@@ -1,6 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { recentReviews, stats } from '../lib/db';
+import { findReview, recentReviews, stats } from '../lib/db';
+import type { Review } from '../lib/types';
+import { RATING_LABELS } from '../lib/types';
+import { decisionClass, decisionLabel, hue, initials, starString } from '../lib/ui';
 
 export const prerender = false;
 
@@ -9,79 +12,146 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate'
 
 let recent: Awaited<ReturnType<typeof recentReviews>> = [];
 let counts: Awaited<ReturnType<typeof stats>> | null = null;
+let example: Review | null = null;
 try {
-  [recent, counts] = await Promise.all([recentReviews(8), stats()]);
+  [recent, counts, example] = await Promise.all([recentReviews(8), stats(), findReview('netlify')]);
 } catch (err) {
   console.error('home: database unavailable', err);
 }
 
-const chips = ['Netlify', 'Friday deploys', 'JavaScript', 'AI agents', 'Mondays', 'Reply-all', 'Quarter-end close', 'Black Friday'];
-const decisionShort = (d: string) => (d === 'Performance Improvement Plan' ? 'PIP' : d);
+const chips = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'AI agents', 'Mondays', 'Black Friday', 'Quarter-end close'];
+const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Mondays', 'Kubernetes'];
 ---
 
 <Base
-  title="Stack Ranked · Everything gets a 2026 performance review"
-  description="Type any company, tool or habit. HR files its 2026 performance review in seconds: real, cited 2026 events, competency scores and a decision. Promoted or PIP?"
+  title="Stack Ranked · What if Netlify were your employee?"
+  description="Type any company, tool or habit. Our HR system pulls its real 2026 record from the web and writes its annual performance review: ratings, cited achievements, and a decision. Promoted, or PIP?"
   current="home"
 >
   <section class="wrap hero">
-    <p class="label">Annual review season · Form SR-26</p>
-    <h1>Everything gets a 2026 performance&nbsp;review.</h1>
-    <p class="lede">
-      Type a company, a tool or a habit. HR pulls its 2026 record from the web, scores it against the competency framework,
-      and decides: promoted, or PIP.
-    </p>
+    <div class="pitch">
+      <p class="eyebrow">2026 performance review cycle</p>
+      <h1>
+        What if <span class="rot" data-words={JSON.stringify(rotating)}>Netlify</span> were your employee?
+      </h1>
+      <p class="lede">
+        Type any company, tool or habit. Our HR system treats it like an employee: it pulls the real 2026 record from the
+        web, rates it, lists its cited achievements, and decides. <strong>Promoted, or PIP?</strong>
+      </p>
 
-    <form class="intake" id="intake" action="/" method="get">
-      <label class="label" for="q">Who's up for review?</label>
-      <div class="row">
-        <input id="q" name="q" maxlength="60" required autocomplete="off" spellcheck="false" placeholder="e.g. Friday deploys" />
-        <button class="btn" type="submit">File review</button>
+      <form class="intake card" id="intake" action="/" method="get">
+        <label class="sr-only" for="q">Who's up for review?</label>
+        <div class="row">
+          <svg class="search" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="q" name="q" maxlength="60" required autocomplete="off" spellcheck="false" placeholder="A company, a tool or a habit…" />
+          <button class="btn" type="submit">Start review</button>
+        </div>
+        <div class="chips">
+          <span class="chips-label">Try:</span>
+          {chips.map((c) => <button type="button" class="chip" data-q={c}>{c}</button>)}
+        </div>
+      </form>
+
+      <div class="progress card" id="progress" hidden aria-live="polite">
+        <div class="progress-head">
+          <span class="avatar sm" id="p-avatar" aria-hidden="true">?</span>
+          <div>
+            <p class="p-title" id="p-name"></p>
+            <p class="p-sub" id="p-sub">Generating 2026 performance review</p>
+          </div>
+        </div>
+        <ol class="steps" id="steps">
+          <li data-step="intake"><span class="dot"></span>Intake: is this a thing we can review?</li>
+          <li data-step="research"><span class="dot"></span>Research: finding what really happened in 2026</li>
+          <li data-step="drafting"><span class="dot"></span>Writing the review</li>
+          <li data-step="compliance"><span class="dot"></span>Compliance: checking every claim against its source</li>
+        </ol>
+        <ul class="evidence" id="evidence" role="list"></ul>
+        <p class="p-error" id="p-error" hidden></p>
       </div>
-      <ul class="chips" role="list" aria-label="Examples">
-        {chips.map((c) => <li><button type="button" class="chip" data-q={c}>{c}</button></li>)}
-      </ul>
-    </form>
-
-    <div class="slip paper" id="slip" hidden aria-live="polite">
-      <p class="label">Personnel file</p>
-      <p class="slip-name typed" id="slip-name"></p>
-      <ol class="slip-steps" id="slip-steps"></ol>
-      <ul class="evidence" id="evidence" role="list"></ul>
     </div>
-  </section>
 
-  <section class="wrap below">
-    <div class="recent">
-      <h2 class="label">Recently filed</h2>
-      {recent.length ? (
-        <ul role="list">
-          {recent.map((r) => (
+    {example && (
+      <a class="example card" href={`/r/${example.slug}`} aria-label={`Example: ${example.displayName}'s review`}>
+        <p class="ex-label">Example review</p>
+        <div class="ex-head">
+          <span class="avatar" style={`--hue:${hue(example.slug)}`} aria-hidden="true">{initials(example.displayName)}</span>
+          <div class="ex-who">
+            <p class="ex-name">{example.displayName}</p>
+            <p class="ex-title">{example.body.jobTitle}</p>
+          </div>
+          <span class:list={['pill', decisionClass(example.body.decision)]}>{decisionLabel(example.body.decision)}</span>
+        </div>
+        <div class="ex-overall">
+          <span class="stars">{starString(example.body.rating).on}<span class="off">{starString(example.body.rating).off}</span></span>
+          <span>{RATING_LABELS[example.body.rating]}</span>
+        </div>
+        <ul class="ex-comp" role="list">
+          {example.body.competencies.slice(0, 3).map((c) => (
             <li>
-              <a href={`/r/${r.slug}`}>
-                <span class="rn">{r.display_name}</span>
-                <span class:list={['rd', { pip: r.decision === 'Performance Improvement Plan', promo: r.decision === 'Promoted' }]}>
-                  {decisionShort(r.decision)}
-                </span>
-              </a>
+              <span>{c.name}</span>
+              <span class="ex-bar">{[1, 2, 3, 4, 5].map((n) => <i class:list={{ on: n <= c.score }} />)}</span>
             </li>
           ))}
         </ul>
+        {example.body.achievements.length > 0 && (
+          <div class="ex-ach">
+            <p class="ex-sub">Key achievements in 2026</p>
+            <ul role="list">
+              {example.body.achievements.slice(0, 2).map((a, i) => (
+                <li>{a.text}<span class="cite">{i + 1}</span></li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p class="ex-foot">Open full review →</p>
+      </a>
+    )}
+  </section>
+
+  <section class="wrap lower">
+    <div class="card table-card">
+      <div class="tc-head">
+        <h2>Recently reviewed</h2>
+        <a href="/leaderboard">Full stack rank{counts ? ` (${counts.reviews})` : ''} →</a>
+      </div>
+      {recent.length ? (
+        <table class="dir">
+          <thead>
+            <tr><th scope="col">Employee</th><th scope="col" class="hide-sm">Title</th><th scope="col">Rating</th><th scope="col">Outcome</th></tr>
+          </thead>
+          <tbody>
+            {recent.map((r) => (
+              <tr>
+                <td>
+                  <a class="emp" href={`/r/${r.slug}`}>
+                    <span class="avatar xs" style={`--hue:${hue(r.slug)}`} aria-hidden="true">{initials(r.display_name)}</span>
+                    {r.display_name}
+                  </a>
+                </td>
+                <td class="hide-sm muted">{r.job_title}</td>
+                <td><span class="stars sm">{starString(r.rating).on}<span class="off">{starString(r.rating).off}</span></span></td>
+                <td><span class:list={['pill', decisionClass(r.decision)]}>{decisionLabel(r.decision)}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       ) : (
-        <p class="typed small">The filing cabinet is empty. Start the first review above.</p>
+        <p class="muted pad">No reviews filed yet. Start the first one above.</p>
       )}
     </div>
-    <div class="how">
-      <h2 class="label">How HR works</h2>
+
+    <div class="card how">
+      <h2>How the review is made</h2>
       <ol>
         <li><strong>Intake.</strong> A fast model checks it's a thing, not a person.</li>
         <li><strong>Research.</strong> A web-search model finds what really happened to it in 2026, with sources.</li>
-        <li><strong>Review.</strong> Another model writes the review. Achievements may only restate cited facts.</li>
-        <li><strong>Compliance.</strong> A third model, from a different provider, redacts any claim its source doesn't support.</li>
+        <li><strong>Review.</strong> A second model writes the review. Achievements may only restate cited facts.</li>
+        <li><strong>Compliance.</strong> A third model, from another provider, flags any claim its source doesn't support.</li>
       </ol>
-      <p class="typed small">
-        All four run through Netlify AI Gateway. Every review is filed in Netlify Database, which also keeps the
-        <a href="/leaderboard">stack rank</a>{counts ? ` of ${counts.reviews} subjects` : ''}. <a href="/built">Details</a>.
+      <p class="muted small">
+        All four steps run through <strong>Netlify AI Gateway</strong>. Every review is filed in <strong>Netlify Database</strong>,
+        which also computes the stack rank. <a href="/built">How it works →</a>
       </p>
     </div>
   </section>
@@ -89,126 +159,210 @@ const decisionShort = (d: string) => (d === 'Performance Improvement Plan' ? 'PI
 
 <style>
   .hero {
-    padding: 2.5rem 0 1rem;
-    max-width: 760px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+    padding: 3rem 0 1.5rem;
   }
   h1 {
-    font-size: clamp(2.1rem, 6vw, 3.4rem);
-    line-height: 1.04;
-    letter-spacing: -0.02em;
-    margin: 0.4rem 0 0.8rem;
-    font-weight: 700;
+    font-size: clamp(2.1rem, 5.2vw, 3.2rem);
+    line-height: 1.08;
+    font-weight: 800;
+    margin: 0.5rem 0 1rem;
+  }
+  .rot {
+    color: var(--brand);
+    white-space: nowrap;
   }
   .lede {
-    font-size: 1.15rem;
-    color: var(--ink-soft);
-    max-width: 38rem;
-    margin: 0 0 1.6rem;
+    font-size: 1.1rem;
+    color: var(--text-2);
+    margin: 0 0 1.5rem;
+    max-width: 36rem;
+  }
+  .lede strong {
+    color: var(--text);
   }
   .intake {
-    background: var(--paper);
-    border: 1px solid var(--paper-edge);
-    border-radius: var(--radius);
-    padding: 1rem 1rem 0.9rem;
-    box-shadow: 0 14px 30px -18px rgba(60, 45, 20, 0.5);
+    padding: 0.65rem;
+    box-shadow: var(--shadow-lg);
   }
   .row {
     display: flex;
+    align-items: center;
     gap: 0.5rem;
-    margin-top: 0.35rem;
-    flex-wrap: wrap;
+  }
+  .search {
+    width: 20px;
+    height: 20px;
+    color: var(--text-3);
+    margin-left: 0.45rem;
+    flex: none;
   }
   .row input {
-    flex: 1 1 240px;
-    font: 500 1.25rem var(--mono);
-    color: var(--ink);
-    padding: 0.7rem 0.2rem;
+    flex: 1;
+    min-width: 0;
+    font: 500 1.1rem var(--sans);
+    color: var(--text);
     border: none;
-    border-bottom: 2px solid var(--ink);
     background: transparent;
-    border-radius: 0;
+    padding: 0.6rem 0.25rem;
   }
   .row input:focus-visible {
     outline: none;
-    border-bottom-color: var(--stamp-blue);
+  }
+  .intake:focus-within {
+    border-color: var(--brand);
   }
   .chips {
-    list-style: none;
-    padding: 0;
-    margin: 0.85rem 0 0;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.4rem;
+    padding: 0.6rem 0.45rem 0.2rem;
+    border-top: 1px solid var(--border);
+    margin-top: 0.55rem;
+  }
+  .chips-label {
+    font-size: 0.8rem;
+    color: var(--text-3);
+    margin-right: 0.15rem;
   }
   .chip {
-    font: 0.78rem var(--mono);
-    color: var(--ink-soft);
-    background: transparent;
-    border: 1px dashed var(--rule-strong);
-    border-radius: 2px;
-    padding: 0.3rem 0.55rem;
+    font: 500 0.8rem var(--sans);
+    color: var(--text-2);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
     cursor: pointer;
   }
   .chip:hover {
-    color: var(--ink);
-    border-style: solid;
-    background: #fff;
+    color: var(--brand-ink);
+    border-color: #bcd0ff;
+    background: var(--brand-soft);
   }
-  .slip {
-    margin-top: 1.1rem;
-    padding: 1.1rem 1.3rem;
+
+  /* progress tracker */
+  .progress {
+    margin-top: 1rem;
+    padding: 1.1rem 1.2rem;
   }
-  .slip-name {
-    font-size: 1.35rem;
-    font-weight: 600;
-    margin: 0.1rem 0 0.6rem;
+  .progress-head {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.9rem;
   }
-  .slip-steps {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 0.6rem;
-    font-family: var(--mono);
+  .progress-head p {
+    margin: 0;
+  }
+  .avatar.sm {
+    width: 38px;
+    height: 38px;
     font-size: 0.85rem;
   }
-  .slip-steps :global(li) {
-    padding: 0.15rem 0;
-    color: var(--ink-soft);
+  .avatar.xs {
+    width: 28px;
+    height: 28px;
+    font-size: 0.68rem;
   }
-  .slip-steps :global(li.now)::after {
-    content: '▍';
-    animation: blink 1s steps(2) infinite;
-    margin-left: 0.2rem;
+  .p-title {
+    font-weight: 700;
   }
-  .slip-steps :global(li.refusal) {
-    color: var(--stamp-red);
+  .p-sub {
+    font-size: 0.85rem;
+    color: var(--text-3);
+  }
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--text-3);
+  }
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    flex: none;
+  }
+  .steps :global(li.active) {
+    color: var(--text);
     font-weight: 600;
+  }
+  .steps :global(li.active .dot) {
+    border-color: var(--brand);
+    border-top-color: transparent;
+    animation: spin 0.8s linear infinite;
+  }
+  .steps :global(li.done) {
+    color: var(--text-2);
+  }
+  .steps :global(li.done .dot) {
+    border-color: var(--green);
+    background: var(--green);
+    box-shadow: inset 0 0 0 3px #fff;
   }
   .evidence {
     list-style: none;
-    padding: 0;
-    margin: 0;
+    margin: 0.85rem 0 0;
+    padding: 0.75rem 0 0;
+    border-top: 1px solid var(--border);
     display: grid;
-    gap: 0.25rem;
+    gap: 0.35rem;
     font-size: 0.85rem;
+  }
+  .evidence:empty {
+    display: none;
   }
   .evidence :global(li) {
     display: flex;
     gap: 0.5rem;
+    align-items: baseline;
     animation: slide 240ms ease-out both;
   }
   .evidence :global(.n) {
-    font-family: var(--mono);
-    color: var(--stamp-blue);
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 4px;
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    font-size: 0.68rem;
+    font-weight: 700;
     flex: none;
   }
-  .evidence :global(.d) {
-    font-family: var(--mono);
-    color: var(--ink-faint);
-    font-size: 0.72rem;
+  .evidence :global(.t) {
+    color: var(--text);
   }
-  @keyframes blink {
-    50% {
-      opacity: 0;
+  .evidence :global(.d) {
+    color: var(--text-3);
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  .p-error {
+    margin: 0.85rem 0 0;
+    padding: 0.6rem 0.8rem;
+    border-radius: var(--radius-sm);
+    background: var(--red-soft);
+    color: var(--red);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
     }
   }
   @keyframes slide {
@@ -217,91 +371,311 @@ const decisionShort = (d: string) => (d === 'Performance Improvement Plan' ? 'PI
       transform: translateY(4px);
     }
   }
-  .below {
-    display: grid;
-    grid-template-columns: 1fr 1.3fr;
-    gap: 2.5rem;
-    padding: 2rem 0 0;
-    max-width: 880px;
+
+  /* example card */
+  .example {
+    display: block;
+    padding: 1.25rem;
+    color: inherit;
+    text-decoration: none !important;
+    box-shadow: var(--shadow-lg);
+    transform: rotate(1deg);
+    transition: transform 200ms ease;
   }
-  .recent ul {
+  .example:hover {
+    transform: rotate(0deg) translateY(-2px);
+  }
+  .example p {
+    margin: 0;
+  }
+  .ex-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--brand);
+    margin-bottom: 0.75rem !important;
+  }
+  .ex-head {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+  .ex-who {
+    flex: 1;
+    min-width: 0;
+  }
+  .ex-name {
+    font-weight: 750;
+    font-size: 1.15rem;
+  }
+  .ex-title {
+    font-size: 0.85rem;
+    color: var(--text-2);
+  }
+  .ex-overall {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0.9rem 0 0.75rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .ex-comp {
     list-style: none;
     padding: 0;
-    margin: 0.5rem 0 0;
+    margin: 0;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.85rem;
   }
-  .recent li a {
+  .ex-comp li {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .ex-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+  }
+  .ex-bar i {
+    height: 7px;
+    border-radius: 4px;
+    background: var(--gray-soft);
+  }
+  .ex-bar i.on {
+    background: var(--brand);
+  }
+  .ex-ach {
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .ex-sub {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-3);
+    margin-bottom: 0.4rem !important;
+  }
+  .ex-ach ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+  }
+  .cite {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    margin-left: 0.3rem;
+    border-radius: 4px;
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    font-size: 0.65rem;
+    font-weight: 700;
+  }
+  .ex-foot {
+    margin-top: 0.9rem !important;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--brand);
+  }
+
+  /* lower */
+  .lower {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+    padding-bottom: 1rem;
+  }
+  .table-card {
+    overflow: hidden;
+  }
+  .tc-head {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
+    padding: 1.1rem 1.25rem 0.6rem;
     gap: 1rem;
-    padding: 0.45rem 0;
-    border-bottom: 1px solid rgba(31, 42, 68, 0.15);
-    text-decoration: none;
   }
-  .rn {
-    font-weight: 600;
+  .tc-head h2,
+  .how h2 {
+    font-size: 1rem;
+    margin: 0;
   }
-  .rd {
-    font: 600 0.72rem var(--mono);
+  .tc-head a {
+    font-size: 0.85rem;
+  }
+  .dir {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .dir th {
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--stamp-blue);
-    align-self: center;
+    color: var(--text-3);
+    padding: 0.5rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    background: #fafbfd;
   }
-  .rd.pip {
-    color: var(--stamp-red);
+  .dir td {
+    padding: 0.6rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
   }
-  .rd.promo {
-    color: var(--stamp-green);
+  .dir tr:last-child td {
+    border-bottom: none;
+  }
+  .emp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .stars.sm {
+    font-size: 0.85rem;
+  }
+  .pad {
+    padding: 0 1.25rem 1.25rem;
+  }
+  .how {
+    padding: 1.1rem 1.25rem;
   }
   .how ol {
+    margin: 0.75rem 0;
     padding-left: 1.2rem;
-    margin: 0.5rem 0 0.75rem;
-    font-size: 0.95rem;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    color: var(--text-2);
   }
-  .how li {
-    margin: 0.35rem 0;
+  .small {
+    font-size: 0.85rem;
+    margin: 0;
   }
-  .typed.small {
-    font-size: 0.82rem;
-    line-height: 1.55;
+
+  @media (max-width: 900px) {
+    .hero,
+    .lower {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hero {
+      padding-top: 2rem;
+    }
+    .example {
+      transform: none;
+    }
   }
-  @media (max-width: 700px) {
-    .below {
-      grid-template-columns: 1fr;
+  @media (max-width: 600px) {
+    h1 {
+      font-size: 2rem;
+    }
+    .rot {
+      white-space: normal;
+    }
+    .row {
+      flex-wrap: wrap;
+    }
+    .row input {
+      flex: 1 1 100%;
+      order: 1;
+    }
+    .search {
+      display: none;
+    }
+    .row .btn {
+      order: 2;
+      flex: 1 1 100%;
+    }
+    .hide-sm {
+      display: none;
+    }
+    .dir td,
+    .dir th {
+      padding-left: 0.85rem;
+      padding-right: 0.85rem;
+    }
+    .chips-label {
+      display: none;
     }
   }
 </style>
 
 <script>
   import type { ReviewEvent } from '../lib/types';
+  import { hue, initials } from '../lib/ui';
 
   const form = document.getElementById('intake') as HTMLFormElement;
   const input = document.getElementById('q') as HTMLInputElement;
-  const slip = document.getElementById('slip')!;
-  const slipName = document.getElementById('slip-name')!;
-  const steps = document.getElementById('slip-steps')!;
+  const panel = document.getElementById('progress')!;
+  const pName = document.getElementById('p-name')!;
+  const pSub = document.getElementById('p-sub')!;
+  const pAvatar = document.getElementById('p-avatar') as HTMLElement;
+  const steps = document.getElementById('steps')!;
   const evidence = document.getElementById('evidence')!;
+  const pError = document.getElementById('p-error')!;
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+  // Rotating subject in the headline.
+  const rot = document.querySelector<HTMLElement>('.rot');
+  if (rot && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const words: string[] = JSON.parse(rot.dataset.words || '[]');
+    let i = 0;
+    setInterval(() => {
+      i = (i + 1) % words.length;
+      rot.textContent = words[i];
+    }, 2200);
+  }
 
   let busy = false;
 
-  function step(text: string, cls = 'now') {
-    steps.querySelector('.now')?.classList.remove('now');
-    const li = document.createElement('li');
-    li.textContent = text;
-    if (cls) li.className = cls;
-    steps.append(li);
+  function setStep(name: string) {
+    let reached = false;
+    for (const li of steps.querySelectorAll<HTMLElement>('li')) {
+      if (li.dataset.step === name) {
+        li.className = 'active';
+        reached = true;
+      } else {
+        li.className = reached ? '' : 'done';
+      }
+    }
+  }
+  function finishSteps() {
+    for (const li of steps.querySelectorAll<HTMLElement>('li')) li.className = 'done';
+  }
+  function fail(message: string) {
+    for (const li of steps.querySelectorAll<HTMLElement>('li.active')) li.className = '';
+    pError.textContent = message;
+    pError.hidden = false;
+  }
+  function setWho(name: string) {
+    pName.textContent = name;
+    pAvatar.textContent = initials(name);
+    pAvatar.style.setProperty('--hue', String(hue(name.toLowerCase())));
   }
 
   async function file(name: string) {
     if (busy) return;
     busy = true;
     submit.disabled = true;
-    slip.hidden = false;
-    slipName.textContent = name;
-    steps.replaceChildren();
+    panel.hidden = false;
+    pError.hidden = true;
     evidence.replaceChildren();
-    step('Opening personnel file…');
+    for (const li of steps.querySelectorAll<HTMLElement>('li')) li.className = '';
+    setWho(name);
+    pSub.textContent = 'Generating 2026 performance review';
+    setStep('intake');
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
     try {
       const res = await fetch('/api/review', {
@@ -310,7 +684,7 @@ const decisionShort = (d: string) => (d === 'Performance Improvement Plan' ? 'PI
         body: JSON.stringify({ name }),
       });
       if (res.status === 429) {
-        step('HR is swamped. Give it a few minutes, or browse the stack rank.', 'refusal');
+        fail('HR is swamped. Give it a few minutes, or browse the stack rank.');
         return;
       }
       if (!res.ok || !res.body) throw new Error(String(res.status));
@@ -330,16 +704,22 @@ const decisionShort = (d: string) => (d === 'Performance Improvement Plan' ? 'PI
           const ev = JSON.parse(line) as ReviewEvent;
           switch (ev.stage) {
             case 'opened':
-              slipName.textContent = ev.displayName;
-              step(ev.cached ? 'File found in the cabinet.' : 'Pulling the 2026 record from the web…');
+              setWho(ev.displayName);
+              if (ev.cached) {
+                pSub.textContent = 'Already reviewed this cycle. Opening the file…';
+                finishSteps();
+              } else {
+                setStep('research');
+              }
               break;
             case 'source': {
               sources++;
               const li = document.createElement('li');
               const n = document.createElement('span');
               n.className = 'n';
-              n.textContent = `[${sources}]`;
+              n.textContent = String(sources);
               const t = document.createElement('span');
+              t.className = 't';
               t.textContent = ev.source.title;
               const d = document.createElement('span');
               d.className = 'd';
@@ -349,26 +729,26 @@ const decisionShort = (d: string) => (d === 'Performance Improvement Plan' ? 'PI
               break;
             }
             case 'drafting':
-              step(sources ? `${sources} sources on file. Drafting the review…` : 'No 2026 record found. Drafting from vibes…');
+              setStep('drafting');
+              if (!sources) pSub.textContent = 'No verifiable 2026 record found. Reviewing on vibes.';
               break;
             case 'compliance':
-              step('HR Compliance is checking every claim against its source…');
+              setStep('compliance');
               break;
             case 'refused':
-              step(ev.message, 'refusal');
-              return;
             case 'error':
-              step(ev.message, 'refusal');
+              fail(ev.message);
               return;
             case 'done':
-              step('Filed.', '');
+              finishSteps();
+              pSub.textContent = 'Review filed. Opening…';
               location.href = `/r/${ev.review.slug}${ev.review.requests > 1 ? '' : '?new'}`;
               return;
           }
         }
       }
     } catch {
-      step('HR is having a moment. Please try again in a minute.', 'refusal');
+      fail('HR is having a moment. Please try again in a minute.');
     } finally {
       busy = false;
       submit.disabled = false;

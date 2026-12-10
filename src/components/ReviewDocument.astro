@@ -1,6 +1,7 @@
 ---
 import type { Review } from '../lib/types';
 import { RATING_LABELS } from '../lib/types';
+import { decisionClass, decisionLabel, hue, initials, starString } from '../lib/ui';
 
 interface Props {
   review: Review;
@@ -16,668 +17,653 @@ const order = new Map<number, number>();
 for (const a of body.achievements) for (const id of a.sourceIds) if (!order.has(id)) order.set(id, order.size + 1);
 const footnotes = [...order.entries()].map(([id, n]) => ({ n, source: sourceById.get(id)! })).filter((f) => f.source);
 
-const stampTone =
-  body.decision === 'Promoted'
-    ? 'green'
-    : body.decision === 'Performance Improvement Plan'
-      ? 'red'
-      : 'blue';
-const stampText = body.decision === 'Performance Improvement Plan' ? 'PIP' : body.decision;
-const reviewDate = new Date(review.createdAt).toLocaleDateString('en-US', {
+const stars = starString(body.rating);
+const filedOn = new Date(review.createdAt).toLocaleDateString('en-US', {
   year: 'numeric',
-  month: 'long',
+  month: 'short',
   day: 'numeric',
   timeZone: 'UTC',
 });
 const seconds = (review.durationMs / 1000).toFixed(1);
 const shortModel = (m: string | null) => (m ? m.replace(/^.*\//, '') : null);
+const redactedCount = body.achievements.filter((a) => a.redacted).length;
 ---
 
-<article class:list={['doc paper', { animate }]} aria-labelledby="doc-title" data-slug={review.slug}>
-  <header class="doc-head">
-    <div class="org">
-      <span class="label">Stack Ranked · Human Resources</span>
-      <span class="label">Form SR-26 · Confidential-ish</span>
-    </div>
-    <h1 id="doc-title">2026 Annual Performance Review</h1>
-  </header>
-
-  <dl class="fields">
-    <div class="f wide"><dt class="label">Employee</dt><dd class="typed big">{review.displayName}</dd></div>
-    <div class="f"><dt class="label">Employee ID</dt><dd class="typed">{review.employeeId}</dd></div>
-    <div class="f wide"><dt class="label">Job title</dt><dd class="typed">{body.jobTitle}</dd></div>
-    <div class="f"><dt class="label">Department</dt><dd class="typed">{body.department}</dd></div>
-    <div class="f wide"><dt class="label">Reports to</dt><dd class="typed">{body.manager}</dd></div>
-    <div class="f"><dt class="label">Review period</dt><dd class="typed">Jan 1 – Dec 31, 2026</dd></div>
-  </dl>
-
-  <section class="sec" aria-labelledby="s1">
-    <h2 id="s1"><span class="num">1</span> Overall rating</h2>
-    <ul class="rating" role="list">
-      {[5, 4, 3, 2, 1].map((n) => (
-        <li class:list={{ on: body.rating === n }}>
-          <span class="box" aria-hidden="true">{body.rating === n ? '✕' : ''}</span>
-          <span class="rl">{RATING_LABELS[n]}</span>
-          {body.rating === n && <span class="sr-only">(selected)</span>}
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="sec" aria-labelledby="s2">
-    <h2 id="s2"><span class="num">2</span> Core competencies</h2>
-    <table class="comp">
-      <thead>
-        <tr>
-          <th scope="col" class="label">Competency</th>
-          <th scope="col" class="label score-h">Score</th>
-          <th scope="col" class="label">Comment</th>
-        </tr>
-      </thead>
-      <tbody>
-        {body.competencies.map((c) => (
-          <tr>
-            <th scope="row">{c.name}</th>
-            <td class="score" aria-label={`${c.score} out of 5`}>
-              {[1, 2, 3, 4, 5].map((n) => <span class:list={['pip', { on: n <= c.score }]} aria-hidden="true" />)}
-            </td>
-            <td class="typed small">{c.comment}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </section>
-
-  <section class="sec" aria-labelledby="s3">
-    <h2 id="s3"><span class="num">3</span> Key achievements in 2026</h2>
-    {review.vibesMode ? (
-      <p class="vibes typed small">No verifiable 2026 record on file. This review is based on vibes, not sources.</p>
-    ) : (
-      <ol class="ach">
-        {body.achievements.map((a) => (
-          <li class:list={{ redacted: a.redacted }}>
-            <span class="ach-text">{a.text}</span>
-            {a.sourceIds.map((id) => order.get(id)).filter(Boolean).map((n) => (
-              <sup><a href={`#src-${n}`} aria-label={`Source ${n}`}>[{n}]</a></sup>
-            ))}
-            {a.redacted && <span class="redaction label">Redacted by HR Compliance · {a.redactionNote}</span>}
-          </li>
-        ))}
-      </ol>
-    )}
-  </section>
-
-  <section class="sec" aria-labelledby="s4">
-    <h2 id="s4"><span class="num">4</span> Areas for development</h2>
-    <ul class="list">
-      {body.development.map((d) => <li class="typed small">{d}</li>)}
-    </ul>
-  </section>
-
-  <section class="sec" aria-labelledby="s5">
-    <h2 id="s5"><span class="num">5</span> Manager's comments</h2>
-    <p class="typed small comment">{body.managerComment}</p>
-  </section>
-
-  <section class="sec two" aria-label="Employee comments and goals">
-    <div>
-      <h2><span class="num">6</span> Employee comments</h2>
-      <p class="typed small muted">Employee declined to comment.</p>
-    </div>
-    <div>
-      <h2><span class="num">7</span> Goals for 2027</h2>
-      <ul class="list">
-        {body.goals.map((g) => <li class="typed small">{g}</li>)}
-      </ul>
-    </div>
-  </section>
-
-  <section class="decision" aria-labelledby="s8">
-    <div>
-      <h2 id="s8"><span class="num">8</span> Decision</h2>
-      <p class="typed">{body.decision}</p>
-      <p class="typed small muted">{body.decisionNote}</p>
-    </div>
-    <div class:list={['stamp', stampTone, { long: stampText.length > 10 }]} aria-hidden="true">
-      <span class="stamp-top">HR · 2026</span>
-      <span class="stamp-main">{stampText}</span>
-      <span class="stamp-bot">{reviewDate}</span>
-    </div>
-    {review.vibesMode && (
-      <div class="stamp vibes-stamp" aria-hidden="true">
-        <span class="stamp-main">Based on vibes</span>
-        <span class="stamp-bot">not sources</span>
+<article class:list={['review', { animate }]} aria-labelledby="emp-name" data-slug={review.slug}>
+  <!-- Employee header -->
+  <section class="card head">
+    <div class="who">
+      <span class="avatar big" style={`--hue:${hue(review.slug)}`} aria-hidden="true">{initials(review.displayName)}</span>
+      <div class="who-text">
+        <p class="eyebrow">2026 Annual Performance Review</p>
+        <h1 id="emp-name">{review.displayName}</h1>
+        <p class="title">{body.jobTitle}</p>
+        <p class="meta">
+          {body.department} · Reports to {body.manager} · <span class="mono">{review.employeeId}</span>
+        </p>
       </div>
-    )}
+    </div>
+    <div class="outcome">
+      <span class:list={['pill', 'big', decisionClass(body.decision)]}>{decisionLabel(body.decision)}</span>
+      <div class="overall">
+        <span class="stars" aria-label={`${body.rating} out of 5 stars`}>{stars.on}<span class="off">{stars.off}</span></span>
+        <span class="overall-label">{RATING_LABELS[body.rating]}</span>
+      </div>
+      <p class="filed">Review completed {filedOn}</p>
+    </div>
   </section>
 
-  <section class="sign" aria-label="Signatures">
-    <div>
-      <span class="sig">J. Mountain</span>
-      <span class="sig-line"></span>
-      <span class="label">Accountable human · Stack Ranked HR</span>
+  {review.vibesMode && (
+    <p class="notice">
+      <strong>No verifiable 2026 record found.</strong> This review is based on vibes, not sources: every line is opinion.
+    </p>
+  )}
+
+  <div class="grid">
+    <div class="col-main">
+      <!-- Competencies -->
+      <section class="card sec" aria-labelledby="h-comp">
+        <h2 id="h-comp">Competencies</h2>
+        <ul class="comp" role="list">
+          {body.competencies.map((c) => (
+            <li>
+              <div class="comp-top">
+                <span class="comp-name">{c.name}</span>
+                <span class="bar" role="img" aria-label={`${c.score} out of 5`}>
+                  {[1, 2, 3, 4, 5].map((n) => <span class:list={['seg', { on: n <= c.score, low: c.score <= 2 }]} />)}
+                </span>
+                <span class="comp-score">{c.score}/5</span>
+              </div>
+              <p class="comp-comment">{c.comment}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- Achievements -->
+      <section class="card sec" aria-labelledby="h-ach">
+        <div class="sec-head">
+          <h2 id="h-ach">Key achievements in 2026</h2>
+          {!review.vibesMode && (
+            <span class="sec-note">
+              {footnotes.length} sources{redactedCount ? ` · ${redactedCount} flagged by Compliance` : ' · all claims verified'}
+            </span>
+          )}
+        </div>
+        {review.vibesMode ? (
+          <p class="empty">Nothing on file. HR searched the web and found no verifiable 2026 events.</p>
+        ) : (
+          <ol class="ach">
+            {body.achievements.map((a) => (
+              <li class:list={{ redacted: a.redacted }}>
+                <span class="ach-text">{a.text}</span>
+                {a.sourceIds.map((id) => order.get(id)).filter(Boolean).map((n) => (
+                  <a class="cite" href={`#src-${n}`} aria-label={`Source ${n}`}>{n}</a>
+                ))}
+                {a.redacted && <span class="flag">Flagged by HR Compliance: {a.redactionNote}</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <!-- Development + goals -->
+      <section class="card sec two" aria-label="Development areas and goals">
+        <div>
+          <h2>Areas for development</h2>
+          <ul class="bullets">
+            {body.development.map((d) => <li>{d}</li>)}
+          </ul>
+        </div>
+        <div>
+          <h2>Goals for 2027</h2>
+          <ul class="goals" role="list">
+            {body.goals.map((g) => (
+              <li><span class="check" aria-hidden="true"></span>{g}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </div>
-    <div>
-      <span class="sig declined">declined</span>
-      <span class="sig-line"></span>
-      <span class="label">Employee signature</span>
-    </div>
-  </section>
+
+    <aside class="col-side">
+      <!-- Manager feedback -->
+      <section class="card sec" aria-labelledby="h-mgr">
+        <h2 id="h-mgr">Manager feedback</h2>
+        <div class="mgr">
+          <span class="avatar sm" style={`--hue:${hue(body.manager)}`} aria-hidden="true">{initials(body.manager)}</span>
+          <div>
+            <p class="mgr-name">{body.manager}</p>
+            <p class="mgr-role">Direct manager</p>
+          </div>
+        </div>
+        <blockquote class="quote">{body.managerComment}</blockquote>
+      </section>
+
+      <!-- Decision -->
+      <section class="card sec" aria-labelledby="h-dec">
+        <h2 id="h-dec">Outcome</h2>
+        <p class="dec-line"><span class:list={['pill', decisionClass(body.decision)]}>{decisionLabel(body.decision)}</span></p>
+        <p class="dec-note">{body.decisionNote}</p>
+        <dl class="kv">
+          <div><dt>Employee comments</dt><dd>Declined to comment</dd></div>
+          <div><dt>Approved by</dt><dd>J. Mountain, accountable human</dd></div>
+          <div><dt>Calibration</dt><dd>See the <a href="/leaderboard">stack rank</a></dd></div>
+        </dl>
+      </section>
+
+      <!-- Audit trail -->
+      <section class="card sec audit" aria-labelledby="h-audit">
+        <h2 id="h-audit">Audit trail</h2>
+        <ul class="log" role="list">
+          <li><span>Intake</span><span class="mono">{shortModel(review.models.classifier)}</span></li>
+          {review.models.research && <li><span>Research</span><span class="mono">{shortModel(review.models.research)}</span></li>}
+          <li><span>Writing</span><span class="mono">{shortModel(review.models.writer)}</span></li>
+          {review.models.compliance && <li><span>Compliance</span><span class="mono">{shortModel(review.models.compliance)}</span></li>}
+          <li><span>Gateway</span><span>Netlify AI Gateway</span></li>
+          <li><span>Filed in</span><span>Netlify Database</span></li>
+          <li><span>Time / cost</span><span class="mono">{seconds}s · ≈{review.credits.toFixed(2)} cr</span></li>
+          <li><span>This view</span><span class="mono">{cached ? 'cached · 0 cr' : 'just filed'}</span></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
 
   {footnotes.length > 0 && (
-    <section class="sources" aria-labelledby="src-h">
-      <h2 id="src-h" class="label">Sources</h2>
+    <section class="card sec sources" aria-labelledby="h-src">
+      <h2 id="h-src">Sources</h2>
       <ol>
         {footnotes.map(({ n, source }) => (
           <li id={`src-${n}`} value={n}>
             <a href={source.url} rel="noopener nofollow" target="_blank">{source.title}</a>
-            <span class="domain"> · {source.domain}</span>
+            <span class="domain">{source.domain}</span>
           </li>
         ))}
       </ol>
     </section>
   )}
 
-  <footer class="receipt">
-    <p class="label">
-      {cached
-        ? <>Served from the personnel file · 0 credits · originally prepared in {seconds}s for ≈{review.credits.toFixed(2)} credits</>
-        : <>Prepared in {seconds}s · ≈{review.credits.toFixed(2)} credits</>}
-    </p>
-    <p class="label">
-      Via Netlify AI Gateway · intake {shortModel(review.models.classifier)}
-      {review.models.research && <> · research {shortModel(review.models.research)}</>}
-      · writing {shortModel(review.models.writer)}
-      {review.models.compliance && <> · compliance {shortModel(review.models.compliance)}</>}
-      · filed in Netlify Database
-    </p>
-    <p class="label disclaimer">
-      Satire. Written by AI{review.vibesMode ? '' : ' from public sources'}{review.models.compliance ? ', checked by a second model' : ''}. Not affiliated
-      with {review.displayName}.{review.vibesMode ? ' No verifiable 2026 sources were found, so every line here is opinion.' : ' Every fact links to its source.'}
-      <a href={`https://github.com/rektor-jg/stack-ranked/issues/new?title=${encodeURIComponent(`Removal request: ${review.slug}`)}`}>Request removal</a>
-    </p>
-  </footer>
+  <p class="disclaimer">
+    Satire. Written by AI{review.vibesMode ? '' : ' from public sources'}{review.models.compliance ? ', checked by a second model' : ''}.
+    Not affiliated with {review.displayName}.{review.vibesMode ? '' : ' Every achievement links to its source.'}
+    <a href={`https://github.com/rektor-jg/stack-ranked/issues/new?title=${encodeURIComponent(`Removal request: ${review.slug}`)}`}>Request removal</a>
+  </p>
 </article>
 
 <style>
-  .doc {
-    max-width: 820px;
-    margin-inline: auto;
+  .review {
+    display: grid;
+    gap: 1rem;
   }
 
-  .doc-head {
-    border-bottom: 2px solid var(--ink);
-    padding-bottom: 0.9rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .org {
+  .head {
     display: flex;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 1.5rem;
+    padding: 1.5rem;
     flex-wrap: wrap;
   }
 
-  h1 {
-    font-size: clamp(1.6rem, 4.2vw, 2.3rem);
-    line-height: 1.1;
-    margin: 0.5rem 0 0;
-    font-weight: 650;
-    letter-spacing: -0.01em;
+  .who {
+    display: flex;
+    gap: 1.1rem;
+    align-items: flex-start;
+    min-width: 0;
+    flex: 1 1 420px;
   }
 
-  .fields {
-    display: grid;
-    grid-template-columns: 1.6fr 1fr;
-    gap: 0;
-    margin: 0 0 1.5rem;
-    border-top: 1px solid var(--rule);
+  .avatar.big {
+    width: 64px;
+    height: 64px;
+    font-size: 1.3rem;
   }
 
-  .f {
-    border-bottom: 1px solid var(--rule);
-    padding: 0.45rem 0.6rem 0.4rem 0;
+  .avatar.sm {
+    width: 34px;
+    height: 34px;
+    font-size: 0.78rem;
+  }
+
+  .who-text {
     min-width: 0;
   }
 
-  .f:nth-child(2n) {
-    border-left: 1px solid var(--rule);
-    padding-left: 0.8rem;
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    line-height: 1.15;
+    margin: 0.15rem 0 0.2rem;
+    font-weight: 750;
   }
 
-  .f dt {
-    display: block;
-  }
-
-  .f dd {
-    margin: 0.1rem 0 0;
-    overflow-wrap: anywhere;
-  }
-
-  .typed.big {
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-
-  .typed.small {
-    font-size: 0.86rem;
-    line-height: 1.55;
-  }
-
-  .muted {
-    color: var(--ink-soft);
-  }
-
-  .sec {
-    margin: 1.6rem 0;
-  }
-
-  .sec.two {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-  }
-
-  h2 {
+  .title {
+    margin: 0;
     font-size: 1.05rem;
-    font-weight: 650;
-    margin: 0 0 0.6rem;
+    font-weight: 550;
+    color: var(--text-2);
+  }
+
+  .meta {
+    margin: 0.35rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-3);
+  }
+
+  .meta .mono {
+    font-size: 0.78rem;
+  }
+
+  .outcome {
+    display: grid;
+    justify-items: end;
+    align-content: start;
+    gap: 0.45rem;
+  }
+
+  .pill.big {
+    font-size: 0.85rem;
+    padding: 0.4rem 0.85rem;
+  }
+
+  .overall {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 0.5rem;
   }
 
-  .num {
-    font: 600 0.72rem/1 var(--mono);
-    border: 1.5px solid var(--ink);
-    border-radius: 50%;
-    width: 1.45rem;
-    height: 1.45rem;
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    transform: translateY(-0.1rem);
+  .overall .stars {
+    font-size: 1.2rem;
   }
 
-  .rating {
+  .overall-label {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .filed {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-3);
+  }
+
+  .notice {
+    margin: 0;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius);
+    background: var(--amber-soft);
+    color: #7a3e06;
+    font-size: 0.92rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .col-main,
+  .col-side {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .sec {
+    padding: 1.25rem 1.35rem;
+  }
+
+  .sec h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 0.85rem;
+  }
+
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+  }
+
+  .sec-head h2 {
+    margin: 0;
+  }
+
+  .sec-note {
+    font-size: 0.8rem;
+    color: var(--text-3);
+  }
+
+  .comp {
     list-style: none;
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: 0.95rem;
   }
 
-  .rating li {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.35rem;
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    line-height: 1.3;
-    color: var(--ink-soft);
-  }
-
-  .rating li.on {
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .box {
-    width: 1.35rem;
-    height: 1.35rem;
-    border: 1.5px solid var(--ink);
+  .comp-top {
     display: grid;
-    place-items: center;
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: var(--stamp-blue);
+    grid-template-columns: 8.5rem 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
   }
 
-  .comp {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .comp th,
-  .comp td {
-    text-align: left;
-    vertical-align: top;
-    padding: 0.5rem 0.6rem 0.5rem 0;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .comp thead th {
-    border-bottom: 1.5px solid var(--rule-strong);
-    padding-bottom: 0.3rem;
-  }
-
-  .comp tbody th {
+  .comp-name {
     font-weight: 600;
     font-size: 0.92rem;
-    white-space: nowrap;
   }
 
-  .score {
-    white-space: nowrap;
-    padding-top: 0.75rem !important;
+  .bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
   }
 
-  .score-h {
-    width: 7.5rem;
+  .seg {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--gray-soft);
   }
 
-  .pip {
-    display: inline-block;
-    width: 0.95rem;
-    height: 0.95rem;
-    border: 1.5px solid var(--ink);
-    border-radius: 50%;
-    margin-right: 0.2rem;
+  .seg.on {
+    background: var(--brand);
   }
 
-  .pip.on {
-    background: var(--ink);
+  .seg.on.low {
+    background: var(--red);
+  }
+
+  .comp-score {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--text-2);
+  }
+
+  .comp-comment {
+    margin: 0.3rem 0 0;
+    font-size: 0.9rem;
+    color: var(--text-2);
   }
 
   .ach {
     margin: 0;
-    padding-left: 1.4rem;
+    padding-left: 1.3rem;
+    display: grid;
+    gap: 0.6rem;
   }
 
   .ach li {
-    margin: 0.5rem 0;
-    font-size: 0.98rem;
+    font-size: 0.95rem;
   }
 
-  .ach sup a {
-    font-family: var(--mono);
-    font-size: 0.68rem;
-    text-decoration: none;
-    color: var(--stamp-blue);
-    margin-left: 0.1rem;
+  .ach li::marker {
+    color: var(--text-3);
+    font-weight: 600;
+  }
+
+  .cite {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.25rem;
+    margin-left: 0.3rem;
+    border-radius: 4px;
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    font-size: 0.7rem;
+    font-weight: 700;
+    vertical-align: 0.1em;
+    text-decoration: none !important;
   }
 
   .ach li.redacted .ach-text {
     text-decoration: line-through;
-    text-decoration-color: var(--stamp-red);
-    text-decoration-thickness: 2px;
-    color: var(--ink-faint);
+    text-decoration-color: var(--red);
+    color: var(--text-3);
   }
 
-  .redaction {
+  .flag {
     display: block;
-    color: var(--stamp-red);
-    margin-top: 0.15rem;
-  }
-
-  .vibes {
-    color: var(--ink-soft);
-  }
-
-  .list {
-    margin: 0;
-    padding-left: 1.1rem;
-  }
-
-  .list li {
-    margin: 0.3rem 0;
-  }
-
-  .comment {
-    margin: 0;
-    border-left: 3px solid var(--rule);
-    padding-left: 0.9rem;
-  }
-
-  .decision {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1.5rem;
-    border-top: 2px solid var(--ink);
-    border-bottom: 1px solid var(--rule);
-    padding: 1.1rem 0;
-    margin-top: 2rem;
-  }
-
-  .decision p {
-    margin: 0.2rem 0;
-  }
-
-  .stamp {
-    --tone: var(--stamp-blue);
-    flex: none;
-    display: grid;
-    justify-items: center;
-    gap: 0.15rem;
-    padding: 0.55rem 1.1rem 0.5rem;
-    border: 3px solid var(--tone);
-    border-radius: 6px;
-    color: var(--tone);
-    font-family: var(--mono);
-    text-transform: uppercase;
-    transform: rotate(-8deg);
-    mix-blend-mode: multiply;
-    opacity: 0.88;
-    box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3.5px var(--tone);
-    mask-image: radial-gradient(circle at 30% 40%, #000 58%, rgba(0, 0, 0, 0.82) 70%, #000 82%);
-  }
-
-  .stamp.green {
-    --tone: var(--stamp-green);
-  }
-
-  .stamp.red {
-    --tone: var(--stamp-red);
-  }
-
-  .stamp-top,
-  .stamp-bot {
-    font-size: 0.62rem;
-    letter-spacing: 0.12em;
-  }
-
-  .stamp-main {
-    font-size: 1.7rem;
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--red);
     font-weight: 600;
-    letter-spacing: 0.06em;
-    line-height: 1;
   }
 
-  .stamp.long .stamp-main {
-    font-size: 1.1rem;
+  .empty {
+    margin: 0;
+    color: var(--text-3);
+    font-size: 0.92rem;
   }
 
-  .vibes-stamp {
-    --tone: var(--stamp-red);
-    position: absolute;
-    right: 11.5rem;
-    top: 0.9rem;
-    transform: rotate(5deg);
-  }
-
-  .vibes-stamp .stamp-main {
-    font-size: 0.95rem;
-  }
-
-  .sign {
+  .two {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-    margin: 2rem 0 1.5rem;
+    gap: 1.5rem;
   }
 
-  .sign > div {
+  .bullets {
+    margin: 0;
+    padding-left: 1.1rem;
     display: grid;
+    gap: 0.45rem;
+    font-size: 0.92rem;
+    color: var(--text-2);
   }
 
-  .sig {
-    font-family: var(--hand);
-    font-size: 1.25rem;
-    color: var(--stamp-blue);
-    line-height: 1.2;
-    padding: 0 0.4rem;
-    transform: rotate(-2deg);
-    transform-origin: left bottom;
+  .goals {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.92rem;
+    color: var(--text-2);
   }
 
-  .sig.declined {
-    color: var(--ink-faint);
-    font-size: 1rem;
+  .goals li {
+    display: flex;
+    gap: 0.55rem;
   }
 
-  .sig-line {
-    border-bottom: 1px solid var(--ink);
-    margin: 0.2rem 0 0.3rem;
+  .check {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 0.2rem;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 4px;
   }
 
-  .sources {
-    border-top: 1px solid var(--rule);
-    padding-top: 0.8rem;
+  .mgr {
+    display: flex;
+    gap: 0.65rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
   }
 
-  .sources h2 {
-    margin-bottom: 0.4rem;
+  .mgr p {
+    margin: 0;
+  }
+
+  .mgr-name {
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .mgr-role {
+    font-size: 0.78rem;
+    color: var(--text-3);
+  }
+
+  .quote {
+    margin: 0;
+    padding: 0.85rem 1rem;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    font-size: 0.92rem;
+    color: var(--text-2);
+  }
+
+  .dec-line {
+    margin: 0 0 0.5rem;
+  }
+
+  .dec-note {
+    margin: 0 0 0.9rem;
+    font-size: 0.92rem;
+    color: var(--text-2);
+  }
+
+  .kv {
+    margin: 0;
+    display: grid;
+    gap: 0.45rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .kv div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .kv dt {
+    color: var(--text-3);
+  }
+
+  .kv dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 550;
+  }
+
+  .log {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+  }
+
+  .log li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    color: var(--text-3);
+  }
+
+  .log li span:last-child {
+    color: var(--text);
+    text-align: right;
+  }
+
+  .log .mono {
+    font-size: 0.78rem;
   }
 
   .sources ol {
     margin: 0;
     padding-left: 1.4rem;
-    font-size: 0.82rem;
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.88rem;
   }
 
   .sources li {
-    margin: 0.2rem 0;
     overflow-wrap: anywhere;
   }
 
   .domain {
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    color: var(--ink-faint);
+    margin-left: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-3);
   }
 
-  .receipt {
-    margin-top: 1.4rem;
-    border-top: 1px dashed var(--rule-strong);
-    padding-top: 0.7rem;
+  .disclaimer {
+    margin: 0.25rem 0 0;
+    font-size: 0.8rem;
+    color: var(--text-3);
   }
 
-  .receipt p {
-    margin: 0.2rem 0;
-    text-transform: none;
-    letter-spacing: 0.02em;
+  /* Fresh reviews fill in section by section */
+  .animate > * {
+    animation: rise 380ms ease-out both;
+  }
+  .animate > *:nth-child(2) { animation-delay: 120ms; }
+  .animate > *:nth-child(3) { animation-delay: 240ms; }
+  .animate > *:nth-child(4) { animation-delay: 360ms; }
+  .animate > *:nth-child(5) { animation-delay: 480ms; }
+  .animate .seg.on {
+    animation: fill 500ms ease-out 400ms both;
+    transform-origin: left;
+  }
+  .animate .pill.big {
+    animation: pop 420ms cubic-bezier(0.2, 1.6, 0.4, 1) 700ms both;
   }
 
-  .disclaimer a {
-    color: var(--ink-soft);
-  }
-
-  /* Typewriter reveal for freshly filed reviews */
-  .animate .fields .f,
-  .animate .sec,
-  .animate .decision,
-  .animate .sign {
-    animation: type-in 420ms ease-out both;
-  }
-
-  .animate .fields .f:nth-child(1) { animation-delay: 0ms; }
-  .animate .fields .f:nth-child(2) { animation-delay: 60ms; }
-  .animate .fields .f:nth-child(3) { animation-delay: 120ms; }
-  .animate .fields .f:nth-child(4) { animation-delay: 180ms; }
-  .animate .fields .f:nth-child(5) { animation-delay: 240ms; }
-  .animate .fields .f:nth-child(6) { animation-delay: 300ms; }
-  .animate .sec:nth-of-type(1) { animation-delay: 420ms; }
-  .animate .sec:nth-of-type(2) { animation-delay: 620ms; }
-  .animate .sec:nth-of-type(3) { animation-delay: 820ms; }
-  .animate .sec:nth-of-type(4) { animation-delay: 1000ms; }
-  .animate .sec:nth-of-type(5) { animation-delay: 1150ms; }
-  .animate .sec:nth-of-type(6) { animation-delay: 1300ms; }
-  .animate .decision { animation-delay: 1450ms; }
-  .animate .sign { animation-delay: 1600ms; }
-
-  .animate .stamp:not(.vibes-stamp) {
-    animation: stamp-down 380ms cubic-bezier(0.2, 1.6, 0.4, 1) 1900ms both;
-  }
-
-  .animate .vibes-stamp {
-    animation: stamp-down 380ms cubic-bezier(0.2, 1.6, 0.4, 1) 2250ms both;
-  }
-
-  @keyframes type-in {
+  @keyframes rise {
     from {
       opacity: 0;
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      opacity: 1;
-      clip-path: inset(0 0 0 0);
+      transform: translateY(8px);
     }
   }
-
-  @keyframes stamp-down {
+  @keyframes fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes pop {
     from {
       opacity: 0;
-      transform: rotate(-8deg) scale(2.2);
-    }
-    to {
-      opacity: 0.88;
-      transform: rotate(-8deg) scale(1);
+      transform: scale(1.6);
     }
   }
 
-  @media (max-width: 640px) {
-    .fields {
+  @media (max-width: 860px) {
+    .grid {
       grid-template-columns: 1fr;
     }
-    .f:nth-child(2n) {
-      border-left: none;
-      padding-left: 0;
+  }
+
+  @media (max-width: 600px) {
+    .head {
+      padding: 1.1rem;
     }
-    .rating {
-      grid-template-columns: 1fr;
-      gap: 0.4rem;
-    }
-    .rating li {
-      flex-direction: row;
-      align-items: center;
-    }
-    .comp thead {
-      display: none;
-    }
-    .comp tr {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      border-bottom: 1px solid var(--rule);
-      padding: 0.4rem 0;
-    }
-    .comp th,
-    .comp td {
-      border: none;
-      padding: 0.15rem 0;
-    }
-    .comp td.typed {
-      grid-column: 1 / -1;
-    }
-    .sec.two,
-    .sign {
-      grid-template-columns: 1fr;
-    }
-    .decision {
+    .who {
       flex-direction: column;
-      align-items: flex-start;
+      gap: 0.75rem;
     }
-    .vibes-stamp {
-      right: 1rem;
+    .avatar.big {
+      width: 48px;
+      height: 48px;
+      font-size: 1rem;
+    }
+    .outcome {
+      justify-items: start;
+    }
+    .two {
+      grid-template-columns: 1fr;
+    }
+    .comp-top {
+      grid-template-columns: 1fr auto;
+    }
+    .comp-top .bar {
+      grid-column: 1 / -1;
+      grid-row: 2;
     }
   }
 
   @media print {
-    .doc {
-      max-width: none;
+    .grid {
+      grid-template-columns: 1.6fr 1fr;
     }
     .animate * {
       animation: none !important;

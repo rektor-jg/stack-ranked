@@ -27,7 +27,7 @@ const og = new URL(ogImage, site).toString();
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
-    <meta name="theme-color" content="#d9ccb2" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -39,14 +39,20 @@ const og = new URL(ogImage, site).toString();
     <meta name="twitter:image" content={og} />
   </head>
   <body>
-    <header class="site-header no-print">
+    <header class="appbar no-print">
       <div class="wrap">
-        <a class="brand" href="/">Stack Ranked <span>· Human Resources</span></a>
-        <nav class="site-nav" aria-label="Main">
+        <a class="logo" href="/" aria-label="Stack Ranked home">
+          <span class="logo-mark" aria-hidden="true"><span></span></span>
+          <span class="logo-text">Stack Ranked</span>
+        </a>
+        <nav class="nav" aria-label="Main">
           <a href="/" aria-current={current === 'home' ? 'page' : undefined}>New review</a>
           <a href="/leaderboard" aria-current={current === 'leaderboard' ? 'page' : undefined}>Stack rank</a>
           <a href="/built" aria-current={current === 'built' ? 'page' : undefined}>How it works</a>
         </nav>
+        <div class="appbar-right">
+          <span class="cycle">Review cycle 2026 · <b>Open</b></span>
+        </div>
       </div>
     </header>
     <main>
@@ -54,11 +60,12 @@ const og = new URL(ogImage, site).toString();
     </main>
     <footer class="site-footer no-print">
       <div class="wrap">
-        <p>Satire. Reviews are written by AI from public sources and checked by a second model. Not affiliated with anything reviewed.</p>
+        <p>Satire. Reviews are written by AI from public sources and checked by a second model. Not affiliated with anything reviewed. We never review people.</p>
         <p>
           Built on Netlify AI Gateway + Netlify Database for Netlify Unwrapped 2026 ·
           <a href="https://github.com/rektor-jg/stack-ranked">Source</a> ·
           <a href="/llms.txt">llms.txt</a> ·
+          <a href="/mcp">MCP</a> ·
           Accountable human: Jacob Mountain
         </p>
       </div>

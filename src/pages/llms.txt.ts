@@ -4,7 +4,7 @@ export const prerender = true;
 
 const body = `# Stack Ranked
 
-> Everything gets a 2026 performance review. Type any company, tool, technology or habit and a satirical HR department files its 2026 annual performance review: competency scores, key achievements built only from real, cited 2026 events, areas for development and a decision (Promoted, Retained or PIP). Built for Netlify Unwrapped 2026, Track 2, theme "Year in review".
+> What if Netlify were your employee? Type any company, tool, technology or habit and a satirical HR system treats it like an employee and files its 2026 annual performance review: competency scores, key achievements built only from real, cited 2026 events, areas for development and a decision (Promoted, Retained or PIP). Built for Netlify Unwrapped 2026, Track 2, theme "Year in review".
 
 ## What it is
 
