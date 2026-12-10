@@ -205,3 +205,17 @@ export async function deleteReview(slug: string): Promise<void> {
   await db().sql`DELETE FROM reviews WHERE slug = ${slug}`;
   await db().sql`DELETE FROM refusals WHERE slug = ${slug}`;
 }
+
+/**
+ * Atomically reserve credits for a new review against the daily budget.
+ * Returns false (and reserves nothing) when the reservation would exceed it.
+ */
+export async function reserveBudget(amount: number, budget = DAILY_CREDIT_BUDGET): Promise<boolean> {
+  if (amount > budget) return false;
+  const rows = await db().sql<{ credits: string }>`
+    INSERT INTO usage_daily (day, credits, reviews) VALUES (CURRENT_DATE, ${amount}, 0)
+    ON CONFLICT (day) DO UPDATE SET credits = usage_daily.credits + EXCLUDED.credits
+    WHERE usage_daily.credits + EXCLUDED.credits <= ${budget}
+    RETURNING credits`;
+  return rows.length > 0;
+}

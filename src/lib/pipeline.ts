@@ -1,11 +1,10 @@
 import { compliance, intake, Ledger, MODELS, research, writeReview } from './ai';
 import {
   bumpRequests,
-  creditsSpentToday,
-  DAILY_CREDIT_BUDGET,
   findRefusal,
   findReview,
   recordSpend,
+  reserveBudget,
   saveRefusal,
   saveReview,
 } from './db';
@@ -20,6 +19,9 @@ export const REFUSAL_MESSAGES: Record<string, string> = {
 };
 
 type Emit = (event: ReviewEvent) => void;
+
+/** Credits reserved per new review before any model is called (a typical review costs ~1.2). */
+const RESERVATION = 1.5;
 
 /**
  * An alias maps another spelling onto an existing file. Only accept spellings that
@@ -57,17 +59,20 @@ export async function runReview(input: string, via: Review['requestedVia'], emit
     return;
   }
 
-  if (via !== 'seed' && (await creditsSpentToday()) >= DAILY_CREDIT_BUDGET) {
+  // Reserve an estimate up front (atomically), then settle the difference when done.
+  const reserved = via === 'seed' ? 0 : RESERVATION;
+  if (reserved && !(await reserveBudget(reserved))) {
     emit({ stage: 'refused', reason: 'budget', message: REFUSAL_MESSAGES.budget });
     return;
   }
+  const settle = (credits: number, newReview: boolean) => recordSpend(credits - reserved, newReview);
 
   const ledger = new Ledger();
   try {
     const intakeResult = await intake(ledger, input);
     if (intakeResult.verdict !== 'review') {
       await saveRefusal(inputSlug, intakeResult.verdict);
-      await recordSpend(ledger.credits, false);
+      await settle(ledger.credits, false);
       emit({
         stage: 'refused',
         reason: intakeResult.verdict,
@@ -84,7 +89,7 @@ export async function runReview(input: string, via: Review['requestedVia'], emit
     if (existing) {
       await saveReview(existing, aliasesFor(inputSlug, existing.slug));
       await bumpRequests(existing.slug);
-      await recordSpend(ledger.credits, false);
+      await settle(ledger.credits, false);
       emit({ stage: 'opened', displayName: existing.displayName, slug: existing.slug, cached: true });
       emit({ stage: 'done', review: { ...existing, requests: existing.requests + 1 } });
       return;
@@ -128,10 +133,10 @@ export async function runReview(input: string, via: Review['requestedVia'], emit
     };
 
     await saveReview(review, aliasesFor(inputSlug, slug));
-    await recordSpend(ledger.credits, true);
+    await settle(ledger.credits, true);
     emit({ stage: 'done', review });
   } catch (err) {
-    await recordSpend(ledger.credits, false).catch(() => {});
+    await settle(ledger.credits, false).catch(() => {});
     console.log(`review pipeline failed: ${err instanceof Error ? `${err.message}\n${err.stack}` : String(err)}`);
     emit({ stage: 'error', message: 'HR is having a moment. Please try again in a minute.' });
   }

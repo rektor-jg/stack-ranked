@@ -103,19 +103,31 @@ export default async (req: Request, context: Context) => {
       { headers: { 'content-type': 'text/plain; charset=utf-8' } },
     );
   }
+  // One JSON-RPC message per HTTP request, so the per-visitor rate limit also limits tool calls.
+  let parsedBody: unknown;
+  if (req.method === 'POST') {
+    parsedBody = await req.json().catch(() => null);
+    if (parsedBody === null || Array.isArray(parsedBody)) {
+      return Response.json(
+        { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one JSON-RPC message per request.' } },
+        { status: 400 },
+      );
+    }
+  }
   const server = buildServer(context.ip ?? 'unknown');
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
   await server.connect(transport);
-  return transport.handleRequest(req);
+  return transport.handleRequest(req, parsedBody === undefined ? undefined : { parsedBody });
 };
 
 export const config: Config = {
   path: '/mcp',
   rateLimit: {
-    windowLimit: 30,
+    // initialize + tools/list + tools/call ≈ 3 requests per review, so ~4 reviews per 3 minutes.
+    windowLimit: 12,
     windowSize: 180,
     aggregateBy: ['ip', 'domain'],
   },
