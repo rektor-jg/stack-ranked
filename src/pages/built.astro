@@ -93,6 +93,11 @@ const repo = 'https://github.com/rektor-jg/stack-ranked/blob/main';
       <ul>
         <li>Every review is also markdown: <a href="/r/netlify.md"><code>/r/netlify.md</code></a>, linked with <code>rel="alternate"</code>.</li>
         <li><a href="/llms.txt"><code>/llms.txt</code></a> describes the app and its endpoints.</li>
+        <li>
+          An MCP server at <code>/mcp</code> (Streamable HTTP) with four tools: <code>request_review</code>,
+          <code>get_review</code>, <code>get_stack_rank</code> and <code>leave_peer_feedback</code>. Add it to any agent with
+          <code>{`{"url": "https://stack-ranked.netlify.app/mcp"}`}</code>.
+        </li>
         <li><code>POST /api/review</code> and <code>POST /api/feedback</code> accept JSON. Agent feedback is labelled “via agent”.</li>
       </ul>
 

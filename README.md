@@ -1,43 +1,63 @@
-# Astro Starter Kit: Minimal
+# Stack Ranked
 
-```sh
-npm create astro@latest -- --template minimal
+**Everything gets a 2026 performance review.** Type a company, a tool or a habit, and a deadpan HR department files its 2026 annual performance review in seconds: competency scores, key achievements built only from real, cited 2026 events, areas for development, and a decision. Promoted, or PIP.
+
+**Live:** https://stack-ranked.netlify.app · try [Netlify](https://stack-ranked.netlify.app/r/netlify), [Friday deploys](https://stack-ranked.netlify.app/r/friday-deploys), or the [stack rank](https://stack-ranked.netlify.app/leaderboard)
+
+Built for **Netlify Unwrapped 2026**, Track 2, theme **Year in review**, on **Netlify AI Gateway** and **Netlify Database**.
+
+## For judges, in 30 seconds
+
+- **Theme:** a year in review for anything you can name. The format is an annual performance review, so it doubles as a joke about work tools.
+- **Primitive:** every review is a chain of four model calls through **Netlify AI Gateway** (no provider keys in the project). Every review, alias, refusal, peer note and the daily AI budget live in **Netlify Database**; the leaderboard is a `RANK() OVER` query.
+- **Polish:** one text field, a printable paper form, sources you can click, a public receipt of models, time and cost, share cards, and markdown plus an MCP server for agents.
+
+## How a review is filed
+
+```
+"Friday deploys"
+   │
+   ├─ 1. Intake       claude-haiku-5-5            thing or person? safe? canonical name   ─┐
+   ├─ 2. Research     perplexity/sonar (OpenRouter) 2026 events, one per line, cited       │  all via
+   ├─ 3. Review       claude-haiku-5-5            strict structured output; achievements   │  Netlify
+   │                                               may only restate cited facts              │  AI Gateway
+   └─ 4. Compliance   deepseek/deepseek-v4-flash  second provider redacts unsupported claims ─┘
+   │
+   └─ filed in Netlify Database → served from the durable CDN cache forever after
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Sources stream to the page while the review is drafted. Subjects with no verifiable 2026 record are filed without achievements and stamped *Based on vibes, not sources*. People are never reviewed ("HR Policy 4.2").
 
-## 🚀 Project Structure
+| Primitive | What it does here | Code |
+| --- | --- | --- |
+| Netlify AI Gateway | Intake, web research with citations, review writing, compliance check, peer-feedback moderation | [`src/lib/ai.ts`](src/lib/ai.ts) |
+| Netlify Database | `reviews`, `aliases`, `refusals`, `feedback`, `usage_daily`; stack rank with a window function | [`netlify/database/migrations`](netlify/database/migrations), [`src/lib/db.ts`](src/lib/db.ts) |
+| Netlify Functions | Streaming review endpoint (NDJSON), feedback, MCP server, share images; per-visitor rate limits | [`netlify/functions`](netlify/functions) |
+| Durable cache | Filed reviews never change, so repeat visits cost 0 credits and never wake the database | [`src/pages/r/[slug].astro`](src/pages/r/[slug].astro) |
 
-Inside of your Astro project, you'll see the following folders and files:
+## For agents
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+- Markdown for every review: [`/r/netlify.md`](https://stack-ranked.netlify.app/r/netlify.md), linked with `rel="alternate"`
+- [`/llms.txt`](https://stack-ranked.netlify.app/llms.txt)
+- MCP server at `https://stack-ranked.netlify.app/mcp` with `request_review`, `get_review`, `get_stack_rank` and `leave_peer_feedback`
+
+## Guardrails
+
+- Achievements without a cited fact are dropped in code; a second model from a different provider strikes through anything its source doesn't support, visibly, on the form.
+- No people, no tragedies, no logos. Every form says it is satire and links to "Request removal".
+- Per-visitor rate limits on every function that calls the gateway, plus a daily credit budget stored in the database.
+
+## Run it locally
+
+```bash
+npm install
+netlify link            # AI Gateway needs a linked project with one production deploy
+netlify dev             # starts Astro, the functions and a local Postgres
+netlify database migrations apply
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+On the Netlify Free plan the AI Gateway is available to deployed functions only; pages, the database and the MCP server work locally.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+---
 
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Built December 10–14, 2026. Satire: reviews are written by AI from public sources and checked by a second model. Accountable human: Jacob Mountain.

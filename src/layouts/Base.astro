@@ -10,7 +10,7 @@ interface Props {
   current?: 'home' | 'leaderboard' | 'built';
 }
 
-const { title, description, path = '/', ogImage = '/og-default.png', markdownHref, current } = Astro.props;
+const { title, description, path = '/', ogImage = '/og/_home.png', markdownHref, current } = Astro.props;
 const site = Astro.site ?? new URL(Astro.url.origin);
 const canonical = new URL(path, site).toString();
 const og = new URL(ogImage, site).toString();

@@ -24,6 +24,12 @@ const body = `# Stack Ranked
 - [How it works](https://stack-ranked.netlify.app/built): pipeline, primitives, live counters
 - [Source code](https://github.com/rektor-jg/stack-ranked)
 
+## MCP server
+
+- Endpoint: https://stack-ranked.netlify.app/mcp (Streamable HTTP, stateless, no auth, rate limited)
+- Tools: request_review(name), get_review(slug), get_stack_rank(limit?), leave_peer_feedback(slug, body)
+- Example config: {"mcpServers": {"stack-ranked": {"url": "https://stack-ranked.netlify.app/mcp"}}}
+
 ## For agents
 
 - Any review as markdown: https://stack-ranked.netlify.app/r/{slug}.md (e.g. /r/netlify.md)

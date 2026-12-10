@@ -217,13 +217,26 @@ export async function research(
     for (const url of json.citations) if (typeof url === 'string') urls.push({ url });
   }
 
-  const sources: Source[] = urls.map((u, i) => ({
-    id: i + 1,
-    url: u.url,
-    title: (u.title || domainOf(u.url)).slice(0, 140),
-    domain: domainOf(u.url),
-  }));
-  sources.forEach((s) => onSource?.(s));
+  // Only plain web links make it onto the form (no javascript:, data:, etc.).
+  const safe = (url: string) => /^https?:\/\//i.test(url);
+  // Keep the original citation number as the id so [n] markers still line up.
+  const sources: Source[] = urls
+    .map((u, i) => ({
+      id: i + 1,
+      url: u.url,
+      title: (u.title || domainOf(u.url)).slice(0, 140),
+      domain: domainOf(u.url),
+    }))
+    .filter((s) => safe(s.url));
+  // Search results often cite the same page twice: fold duplicates onto the first id.
+  const firstIdByUrl = new Map<string, number>();
+  const canonicalId = new Map<number, number>();
+  for (const s of sources) {
+    if (!firstIdByUrl.has(s.url)) firstIdByUrl.set(s.url, s.id);
+    canonicalId.set(s.id, firstIdByUrl.get(s.url)!);
+  }
+  const uniqueSources = sources.filter((s) => canonicalId.get(s.id) === s.id);
+  uniqueSources.forEach((s) => onSource?.(s));
 
   if (/^\s*NONE\s*$/i.test(text)) return { facts: [], sources: [] };
 
@@ -232,8 +245,8 @@ export async function research(
     const m = line.trim().replace(/^[-*•]\s*/, '').match(/^(2026-\d{2}(?:-\d{2})?)\s*\|\s*(.+)$/);
     if (!m) continue;
     const sourceIds = [...m[2].matchAll(/\[(\d+)\]/g)]
-      .map((x) => Number(x[1]))
-      .filter((id) => sources.some((s) => s.id === id));
+      .map((x) => canonicalId.get(Number(x[1])))
+      .filter((id): id is number => typeof id === 'number');
     if (!sourceIds.length) continue; // uncited lines are dropped
     facts.push({
       id: `F${facts.length + 1}`,
@@ -244,7 +257,7 @@ export async function research(
   }
 
   const used = new Set(facts.flatMap((f) => f.sourceIds));
-  return { facts, sources: sources.filter((s) => used.has(s.id)) };
+  return { facts, sources: uniqueSources.filter((s) => used.has(s.id)) };
 }
 
 // ---------------------------------------------------------------------------
