@@ -199,3 +199,9 @@ export async function insertFeedback(
     INSERT INTO feedback (slug, body, status, via, ip_hash)
     VALUES (${slug}, ${body}, ${status}, ${via}, ${ipHash})`;
 }
+
+/** Admin-only: remove a review (aliases and feedback cascade) so it can be re-filed. */
+export async function deleteReview(slug: string): Promise<void> {
+  await db().sql`DELETE FROM reviews WHERE slug = ${slug}`;
+  await db().sql`DELETE FROM refusals WHERE slug = ${slug}`;
+}

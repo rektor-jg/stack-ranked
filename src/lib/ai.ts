@@ -190,8 +190,10 @@ export async function research(
     {
       role: 'user',
       content: [
-        `List up to 8 notable things that happened in 2026 involving "${name}" (a ${subjectType}).`,
-        'Prefer launches, releases, milestones, numbers, outages, acquisitions, funding, controversies and records.',
+        `List the 8 most significant things that happened in 2026 involving "${name}" (a ${subjectType}).`,
+        'Think like an annual review: the biggest launches, releases, milestones, numbers, funding, acquisitions, controversies, records and serious incidents.',
+        'Spread them across the whole year (January to December), not just recent weeks. Skip minor changelog entries and status-page noise.',
+        'Prefer primary sources and reputable publications over uptime trackers and aggregator sites.',
         'Do not include anything about private individuals.',
         'Output one item per line, exactly in this format and nothing else:',
         'YYYY-MM-DD | one factual sentence [n]',
@@ -260,12 +262,13 @@ export async function writeReview(
   const vibes = facts.length < 2;
   const factList = facts.map((f) => `${f.id} (${f.date}): ${f.text}`).join('\n');
 
-  const raw = await anthropicTool<any>(
+  const callWriter = () => anthropicTool<any>(
     ledger,
     MODELS.writer,
     [
       'You write annual performance reviews of things (never people) for "Stack Ranked", a satirical HR department.',
       'Voice: deadpan corporate HR. Dry, specific, quietly devastating, affectionate underneath. Short sentences. No exclamation marks, no emoji, no puns about "unwrapping".',
+      'Length: competency comments are one or two short sentences (max 30 words). Manager comment is 3 to 5 sentences. Each development area and goal is one sentence.',
       'Hard rules:',
       '- Key achievements may ONLY restate facts from the provided list. Each achievement cites the fact ids it is based on. Never add numbers, dates or claims that are not in the cited facts.',
       '- Everything else (ratings, competency comments, areas for development, manager comment, goals, decision) is opinion and may be playful, but must not invent concrete events.',
@@ -340,10 +343,28 @@ export async function writeReview(
     1800,
   );
 
+  let raw = await callWriter();
+  if (looksMalformed(raw)) raw = await callWriter();
   return sanitizeBody(raw, facts, vibes);
 }
 
-const clip = (s: unknown, n: number) => (typeof s === 'string' ? s.trim().slice(0, n) : '');
+/** True when a model leaked tool-call markup into a field or dropped required sections. */
+export function looksMalformed(raw: any): boolean {
+  const text = JSON.stringify(raw ?? {});
+  if (/<\/?parameter|<\/?invoke|antml:/i.test(text)) return true;
+  return !Array.isArray(raw?.goals) || !raw.goals.length || !Array.isArray(raw?.development) || !raw.development.length;
+}
+
+const clip = (s: unknown, n: number) => {
+  if (typeof s !== 'string') return '';
+  let text = s.split(/<\/?(?:parameter|invoke)|antml:/i)[0].replace(/\s+/g, ' ').trim();
+  if (text.length > n) {
+    const cut = text.slice(0, n);
+    const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '));
+    text = lastStop > n * 0.6 ? cut.slice(0, lastStop + 1) : cut.replace(/\s+\S*$/, '') + '…';
+  }
+  return text;
+};
 const clampScore = (n: unknown) => Math.min(5, Math.max(1, Math.round(Number(n) || 3)));
 
 /** Never trust model output: enforce shape, lengths and the "achievements need facts" rule. */
@@ -351,7 +372,7 @@ export function sanitizeBody(raw: any, facts: Fact[], vibes: boolean): ReviewBod
   const factById = new Map(facts.map((f) => [f.id, f]));
   const competencies = COMPETENCIES.map((name) => {
     const c = (raw?.competencies ?? []).find((x: any) => x?.name === name) ?? {};
-    return { name, score: clampScore(c.score), comment: clip(c.comment, 160) || 'No comment at this time.' };
+    return { name, score: clampScore(c.score), comment: clip(c.comment, 240) || 'No comment at this time.' };
   });
 
   const achievements: Achievement[] = vibes
@@ -376,7 +397,7 @@ export function sanitizeBody(raw: any, facts: Fact[], vibes: boolean): ReviewBod
     competencies,
     achievements,
     development: (raw?.development ?? []).map((d: unknown) => clip(d, 200)).filter(Boolean).slice(0, 3),
-    managerComment: clip(raw?.managerComment, 600),
+    managerComment: clip(raw?.managerComment, 700),
     goals: (raw?.goals ?? []).map((g: unknown) => clip(g, 160)).filter(Boolean).slice(0, 3),
     decision,
     decisionNote: clip(raw?.decisionNote, 200),
