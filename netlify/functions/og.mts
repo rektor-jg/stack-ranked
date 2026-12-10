@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { findReview } from '../../src/lib/db';
 import { RATING_LABELS } from '../../src/lib/types';
-import { decisionLabel, hue, initials } from '../../src/lib/ui';
+import { decisionLabel, initials } from '../../src/lib/ui';
 
 /** GET /og/{slug}.png → 1200×630 share card for a review. /og/_home.png → site card. */
 
@@ -71,7 +71,7 @@ function logo(): Node {
   return el(
     { alignItems: 'center', gap: 12 },
     el(
-      { width: 34, height: 34, borderRadius: 9, backgroundImage: 'linear-gradient(135deg, #ff7542 0%, #df5adc 55%, #316bf4 100%)', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4 },
+      { width: 34, height: 34, borderRadius: 9, background: C.text, alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4 },
       el({ width: 16, height: 4, borderRadius: 2, background: '#fff' }, ''),
       el({ width: 16, height: 4, borderRadius: 2, background: '#fff' }, ''),
       el({ width: 16, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.55)' }, ''),
@@ -161,7 +161,6 @@ export default async (req: Request, context: Context) => {
   } else {
     const b = review.body;
     const name = review.displayName;
-    const h = hue(review.slug);
     const nameSize = name.length > 24 ? 52 : name.length > 16 ? 62 : 72;
     const title = b.jobTitle.length > 64 ? b.jobTitle.slice(0, 62).replace(/\s+\S*$/, '') + '…' : b.jobTitle;
     node = frame([
@@ -169,7 +168,7 @@ export default async (req: Request, context: Context) => {
       el(
         { marginTop: 22, alignItems: 'center', gap: 28 },
         el(
-          { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', backgroundImage: `linear-gradient(135deg, hsl(${h}, 95%, 78%), hsl(${(h + 70) % 360}, 90%, 70%))`, color: C.text, fontFamily: 'Sans', fontWeight: 700, fontSize: 42, flexShrink: 0 },
+          { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', background: '#ebe9e4', color: C.text2, fontFamily: 'Sans', fontWeight: 700, fontSize: 42, flexShrink: 0 },
           initials(name),
         ),
         el(

@@ -130,19 +130,7 @@ a:hover {
   border-bottom: 1px solid var(--border);
 }
 
-.banner {
-  background: linear-gradient(90deg, #ff9874, #feb399 45%, #ffd584);
-  color: #340b00;
-  font-size: 0.85rem;
-  text-align: center;
-  padding: 0.45rem 1rem;
-}
 
-.banner a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
 
 .appbar .wrap {
   display: flex;
@@ -166,8 +154,8 @@ a:hover {
 .logo-mark {
   width: 26px;
   height: 26px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #ff7542 0%, #df5adc 55%, #316bf4 100%);
+  border-radius: 7px;
+  background: var(--text);
   display: grid;
   place-items: center;
 }
@@ -303,8 +291,8 @@ a:hover {
   place-items: center;
   font-weight: 700;
   font-size: 0.95rem;
-  color: #131619;
-  background: linear-gradient(135deg, hsl(var(--hue) 95% 78%), hsl(calc(var(--hue) + 70) 90% 70%));
+  color: var(--text-2);
+  background: #ebe9e4;
 }
 
 .btn {

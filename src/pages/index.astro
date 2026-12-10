@@ -1,9 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { findReview, recentReviews, stats } from '../lib/db';
+import { findReview, recentReviews } from '../lib/db';
 import type { Review } from '../lib/types';
 import { RATING_LABELS } from '../lib/types';
-import { decisionClass, decisionLabel, hue, initials, starString } from '../lib/ui';
+import { decisionClass, decisionLabel, starString } from '../lib/ui';
 
 export const prerender = false;
 
@@ -11,21 +11,24 @@ Astro.response.headers.set('Netlify-CDN-Cache-Control', 'public, durable, s-maxa
 Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
 
 let recent: Awaited<ReturnType<typeof recentReviews>> = [];
-let counts: Awaited<ReturnType<typeof stats>> | null = null;
 let example: Review | null = null;
 try {
-  [recent, counts, example] = await Promise.all([recentReviews(8), stats(), findReview('netlify')]);
+  [recent, example] = await Promise.all([recentReviews(8), findReview('netlify')]);
+  if (!example) example = await findReview('kubernetes');
 } catch (err) {
   console.error('home: database unavailable', err);
 }
 
-const chips = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'AI agents', 'Mondays', 'Black Friday', 'Quarter-end close'];
-const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Mondays', 'Kubernetes'];
+const chips = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'AI agents', 'Mondays', 'Black Friday'];
+const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Mondays'];
+const exStars = example ? starString(example.body.rating) : null;
+const exOrder = new Map<number, number>();
+if (example) for (const a of example.body.achievements) for (const id of a.sourceIds) if (!exOrder.has(id)) exOrder.set(id, exOrder.size + 1);
 ---
 
 <Base
   title="Stack Ranked · What if Netlify were your employee?"
-  description="Type any company, tool or habit. Our HR system pulls its real 2026 record from the web and writes its annual performance review: ratings, cited achievements, and a decision. Promoted, or PIP?"
+  description="Type any company, tool or habit. HR fills in its 2026 performance review from real news, with sources: ratings, achievements and a decision. Promoted, or PIP?"
   current="home"
   jsonLd={[
     {
@@ -40,655 +43,487 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
         'query-input': 'required name=search_term_string',
       },
     },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebApplication',
-      name: 'Stack Ranked',
-      url: 'https://stack-ranked.netlify.app/',
-      applicationCategory: 'EntertainmentApplication',
-      operatingSystem: 'Any',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      genre: 'Satire',
-    },
   ]}
 >
-  <section class="wrap hero">
-    <div class="pitch">
-      <p class="eyebrow">2026 performance review cycle</p>
-      <h1>
-        What if <span class="rot" data-words={JSON.stringify(rotating)}>Netlify</span> were your employee?
-      </h1>
-      <p class="lede">
-        Type any company, tool or habit. Our HR system treats it like an employee: it pulls the real 2026 record from the
-        web, rates it, lists its cited achievements, and decides. <strong>Promoted, or PIP?</strong>
-      </p>
-
-      <form class="intake card" id="intake" action="/" method="get">
-        <label class="sr-only" for="q">Who's up for review?</label>
-        <div class="row">
-          <svg class="search" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input id="q" name="q" maxlength="60" required autocomplete="off" spellcheck="false" placeholder="A company, a tool or a habit…" />
-          <button class="btn" type="submit">Start review</button>
-        </div>
-        <div class="chips">
-          <span class="chips-label">Try:</span>
-          {chips.map((c) => <button type="button" class="chip" data-q={c}>{c}</button>)}
-        </div>
-      </form>
-
-      <div class="progress card" id="progress" hidden aria-live="polite">
-        <div class="progress-head">
-          <span class="avatar sm" id="p-avatar" aria-hidden="true">?</span>
-          <div>
-            <p class="p-title" id="p-name"></p>
-            <p class="p-sub" id="p-sub">Generating 2026 performance review</p>
-          </div>
-        </div>
-        <ol class="steps" id="steps">
-          <li data-step="intake"><span class="dot"></span>Intake: is this a thing we can review?</li>
-          <li data-step="research"><span class="dot"></span>Research: finding what really happened in 2026</li>
-          <li data-step="drafting"><span class="dot"></span>Writing the review</li>
-          <li data-step="compliance"><span class="dot"></span>Compliance: checking every claim against its source</li>
-        </ol>
-        <ul class="evidence" id="evidence" role="list"></ul>
-        <p class="p-error" id="p-error" hidden></p>
-      </div>
-    </div>
-
-    {example && (
-      <a class="example card" href={`/r/${example.slug}`} aria-label={`Example: ${example.displayName}'s review`}>
-        <div class="ex-band"><span>Example review</span><span>Form SR-26</span></div>
-        <div class="ex-head">
-          <span class="avatar" style={`--hue:${hue(example.slug)}`} aria-hidden="true">{initials(example.displayName)}</span>
-          <div class="ex-who">
-            <p class="ex-name">{example.displayName}</p>
-            <p class="ex-title">{example.body.jobTitle}</p>
-          </div>
-          <span class:list={['pill', decisionClass(example.body.decision)]}>{decisionLabel(example.body.decision)}</span>
-        </div>
-        <div class="ex-overall">
-          <span class="stars">{starString(example.body.rating).on}<span class="off">{starString(example.body.rating).off}</span></span>
-          <span>{RATING_LABELS[example.body.rating]}</span>
-        </div>
-        <ul class="ex-comp" role="list">
-          {example.body.competencies.slice(0, 3).map((c) => (
-            <li>
-              <span>{c.name}</span>
-              <span class="ex-bar">{[1, 2, 3, 4, 5].map((n) => <i class:list={{ on: n <= c.score }} />)}</span>
-            </li>
-          ))}
-        </ul>
-        {example.body.achievements.length > 0 && (
-          <div class="ex-ach">
-            <p class="ex-sub">Key achievements in 2026</p>
-            <ul role="list">
-              {example.body.achievements.slice(0, 2).map((a, i) => (
-                <li>{a.text}<span class="cite">{i + 1}</span></li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <p class="ex-foot">Open full review →</p>
-      </a>
-    )}
+  <section class="wrap narrow intro">
+    <h1>What if <span class="rot" data-words={JSON.stringify(rotating)}>Netlify</span> were your employee?</h1>
+    <p class="lede">Type a company, a tool or a habit. HR fills in its 2026 performance review from real news, with sources.</p>
   </section>
 
-  <section class="wrap lower">
-    <div class="card table-card">
-      <div class="tc-head">
-        <h2>Recently reviewed</h2>
-        <a href="/leaderboard">Full stack rank{counts ? ` (${counts.reviews})` : ''} →</a>
+  <section class="wrap narrow">
+    <form class="sheet card" id="intake" action="/" method="get" aria-describedby="sheet-help">
+      <header class="sheet-head">
+        <span>2026 Annual Performance Review</span>
+        <span class="mono">Form SR-26</span>
+      </header>
+
+      <div class="field employee">
+        <label for="q">Employee under review</label>
+        <div class="employee-row">
+          <input id="q" name="q" maxlength="60" required autocomplete="off" spellcheck="false" placeholder="Netlify, Friday deploys, Reply-all…" />
+          <button class="btn" type="submit">Run review</button>
+        </div>
+        <p class="try">
+          Try:{' '}
+          {chips.map((c, i) => (
+            <>
+              <button type="button" class="link-btn" data-q={c}>{c}</button>{i < chips.length - 1 ? ', ' : ''}
+            </>
+          ))}
+        </p>
       </div>
-      {recent.length ? (
+
+      <div class="rows">
+        <div class="field">
+          <span class="flabel">Job title</span>
+          <span class="fval" data-slot="title">Filled in by HR</span>
+        </div>
+        <div class="field">
+          <span class="flabel">Overall rating</span>
+          <span class="fval stars-empty" data-slot="rating" aria-label="Not rated yet">★★★★★</span>
+        </div>
+        <div class="field">
+          <span class="flabel">Key achievements in 2026</span>
+          <div class="fval" data-slot="research">
+            <span class="hint">Pulled from 2026 news. Every achievement links to its source.</span>
+            <ol class="evidence" id="evidence"></ol>
+          </div>
+        </div>
+        <div class="field">
+          <span class="flabel">Compliance check</span>
+          <span class="fval" data-slot="compliance">A second model strikes out any claim its source doesn't support.</span>
+        </div>
+        <div class="field">
+          <span class="flabel">Decision</span>
+          <span class="fval decision-opts" data-slot="decision">
+            <span class="opt"><span class="radio"></span>Promoted</span>
+            <span class="opt"><span class="radio"></span>Retained</span>
+            <span class="opt"><span class="radio"></span>PIP</span>
+          </span>
+        </div>
+      </div>
+
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="sheet-foot" id="sheet-help">
+        People are never reviewed. Runs on Netlify AI Gateway and Netlify Database. <a href="/built">How it works</a>
+      </p>
+    </form>
+  </section>
+
+  {example && exStars && (
+    <section class="wrap narrow">
+      <div class="section-head">
+        <h2>A filed review</h2>
+        <a href={`/r/${example.slug}`}>Open the full review →</a>
+      </div>
+      <a class="sheet card filled" href={`/r/${example.slug}`}>
+        <header class="sheet-head">
+          <span>2026 Annual Performance Review</span>
+          <span class="mono">{example.employeeId}</span>
+        </header>
+        <div class="rows">
+          <div class="field">
+            <span class="flabel">Employee</span>
+            <span class="fval strong">{example.displayName}</span>
+          </div>
+          <div class="field">
+            <span class="flabel">Job title</span>
+            <span class="fval">{example.body.jobTitle}</span>
+          </div>
+          <div class="field">
+            <span class="flabel">Overall rating</span>
+            <span class="fval">
+              <span class="stars">{exStars.on}<span class="off">{exStars.off}</span></span>
+              <span class="rating-label">{RATING_LABELS[example.body.rating]}</span>
+            </span>
+          </div>
+          <div class="field">
+            <span class="flabel">{example.vibesMode ? 'Manager feedback' : 'Key achievements in 2026'}</span>
+            <div class="fval">
+              {example.vibesMode ? (
+                <p class="quote">{example.body.managerComment}</p>
+              ) : (
+                <ol class="ach">
+                  {example.body.achievements.slice(0, 3).map((a) => (
+                    <li class:list={{ redacted: a.redacted }}>
+                      {a.text}
+                      {a.sourceIds.map((id) => exOrder.get(id)).filter(Boolean).map((n) => <span class="cite">{n}</span>)}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Decision</span>
+            <span class="fval">
+              <span class:list={['pill', decisionClass(example.body.decision)]}>{decisionLabel(example.body.decision)}</span>
+              <span class="note">{example.body.decisionNote}</span>
+            </span>
+          </div>
+        </div>
+      </a>
+    </section>
+  )}
+
+  {recent.length > 0 && (
+    <section class="wrap narrow">
+      <div class="section-head">
+        <h2>Recently reviewed</h2>
+        <a href="/leaderboard">The 2026 stack rank →</a>
+      </div>
+      <div class="card list">
         <table class="dir">
           <thead>
-            <tr><th scope="col">Employee</th><th scope="col" class="hide-sm">Title</th><th scope="col">Rating</th><th scope="col">Outcome</th></tr>
+            <tr><th scope="col">Employee</th><th scope="col" class="hide-sm">Job title</th><th scope="col">Decision</th></tr>
           </thead>
           <tbody>
             {recent.map((r) => (
               <tr>
-                <td>
-                  <a class="emp" href={`/r/${r.slug}`}>
-                    <span class="avatar xs" style={`--hue:${hue(r.slug)}`} aria-hidden="true">{initials(r.display_name)}</span>
-                    {r.display_name}
-                  </a>
-                </td>
+                <td><a href={`/r/${r.slug}`}>{r.display_name}</a></td>
                 <td class="hide-sm muted">{r.job_title}</td>
-                <td><span class="stars sm">{starString(r.rating).on}<span class="off">{starString(r.rating).off}</span></span></td>
                 <td><span class:list={['pill', decisionClass(r.decision)]}>{decisionLabel(r.decision)}</span></td>
               </tr>
             ))}
           </tbody>
         </table>
-      ) : (
-        <p class="muted pad">No reviews filed yet. Start the first one above.</p>
-      )}
-    </div>
-
-    <div class="how">
-      <h2>How the review is made</h2>
-      <ol class="how-steps">
-        <li class="card"><span class="eyebrow">01</span><strong>Intake</strong><span>A fast model checks it's a thing, not a person.</span></li>
-        <li class="card"><span class="eyebrow">02</span><strong>Research</strong><span>A web-search model finds what really happened to it in 2026, with sources.</span></li>
-        <li class="card"><span class="eyebrow">03</span><strong>Review</strong><span>A second model writes it. Achievements may only restate cited facts.</span></li>
-        <li class="card"><span class="eyebrow">04</span><strong>Compliance</strong><span>A third model, from another provider, flags claims its source doesn't support.</span></li>
-      </ol>
-      <p class="muted small">
-        All four steps run through <strong>Netlify AI Gateway</strong>. Every review is filed in <strong>Netlify Database</strong>,
-        which also computes the stack rank. <a href="/built">How it works →</a>
-      </p>
-    </div>
-  </section>
+      </div>
+    </section>
+  )}
 </Base>
 
 <style>
-  .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 2.5rem;
-    align-items: start;
+  .narrow {
+    width: min(100% - 2rem, 860px);
+  }
+  .intro {
     padding: 3rem 0 1.5rem;
   }
   h1 {
-    font-size: clamp(2.1rem, 5.2vw, 3.2rem);
+    font-size: clamp(2rem, 5vw, 3.1rem);
     line-height: 1.08;
-    font-weight: 800;
-    margin: 0.5rem 0 1rem;
+    letter-spacing: -0.035em;
+    margin: 0 0 0.75rem;
   }
   .rot {
-    color: var(--brand);
-    white-space: nowrap;
-  }
-  h1 {
-    letter-spacing: -0.04em;
+    box-shadow: inset 0 -0.14em 0 var(--accent);
   }
   .lede {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
     color: var(--text-2);
-    margin: 0 0 1.5rem;
-    max-width: 36rem;
-  }
-  .lede strong {
-    color: var(--text);
-  }
-  .intake {
-    padding: 0.65rem;
-    box-shadow: var(--shadow-lg);
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .search {
-    width: 20px;
-    height: 20px;
-    color: var(--text-3);
-    margin-left: 0.45rem;
-    flex: none;
-  }
-  .row input {
-    flex: 1;
-    min-width: 0;
-    font: 500 1.1rem var(--sans);
-    color: var(--text);
-    border: none;
-    background: transparent;
-    padding: 0.6rem 0.25rem;
-  }
-  .row input:focus-visible {
-    outline: none;
-  }
-  .intake:focus-within {
-    border-color: var(--brand);
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.6rem 0.45rem 0.2rem;
-    border-top: 1px solid var(--border);
-    margin-top: 0.55rem;
-  }
-  .chips-label {
-    font-size: 0.8rem;
-    color: var(--text-3);
-    margin-right: 0.15rem;
-  }
-  .chip {
-    font: 500 0.8rem var(--sans);
-    color: var(--text-2);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 0.28rem 0.7rem;
-    cursor: pointer;
-  }
-  .chip:hover {
-    color: var(--brand-ink);
-    border-color: #8efbf7;
-    background: var(--brand-soft);
+    margin: 0;
+    max-width: 40rem;
   }
 
-  /* progress tracker */
-  .progress {
-    margin-top: 1rem;
-    padding: 1.1rem 1.2rem;
-  }
-  .progress-head {
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-    margin-bottom: 0.9rem;
-  }
-  .progress-head p {
-    margin: 0;
-  }
-  .avatar.sm {
-    width: 38px;
-    height: 38px;
-    font-size: 0.85rem;
-  }
-  .avatar.xs {
-    width: 28px;
-    height: 28px;
-    font-size: 0.68rem;
-  }
-  .p-title {
-    font-weight: 700;
-  }
-  .p-sub {
-    font-size: 0.85rem;
-    color: var(--text-3);
-  }
-  .steps {
-    list-style: none;
-    margin: 0;
+  .sheet {
+    display: block;
     padding: 0;
-    display: grid;
-    gap: 0.5rem;
-    font-size: 0.9rem;
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none !important;
+  }
+  .sheet-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-2);
+    background: #fbfaf8;
+  }
+  .sheet-head .mono {
+    font-weight: 400;
+    font-size: 0.72rem;
     color: var(--text-3);
   }
-  .steps li {
+  .field {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 1rem;
+    padding: 0.85rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    align-items: baseline;
+  }
+  .field.employee {
+    display: block;
+    padding: 1.25rem 1.5rem 1rem;
+  }
+  .field.employee label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  .employee-row {
     display: flex;
-    align-items: center;
     gap: 0.6rem;
   }
-  .dot {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    border: 2px solid var(--border-strong);
-    flex: none;
-  }
-  .steps :global(li.active) {
+  .employee-row input {
+    flex: 1;
+    min-width: 0;
+    font: 500 1.25rem var(--sans);
     color: var(--text);
-    font-weight: 600;
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: #fff;
   }
-  .steps :global(li.active .dot) {
-    border-color: var(--brand);
-    border-top-color: transparent;
-    animation: spin 0.8s linear infinite;
+  .employee-row input:focus-visible {
+    outline: none;
+    border-color: var(--text);
   }
-  .steps :global(li.done) {
-    color: var(--text-2);
+  .try {
+    margin: 0.6rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-3);
   }
-  .steps :global(li.done .dot) {
-    border-color: var(--green);
-    background: var(--green);
-    box-shadow: inset 0 0 0 3px #fff;
+  .link-btn {
+    font: inherit;
+    color: var(--brand);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: #b8d9d8;
+    text-underline-offset: 0.2em;
+  }
+  .link-btn:hover {
+    text-decoration-color: currentColor;
+  }
+  .flabel {
+    font-size: 0.85rem;
+    color: var(--text-3);
+  }
+  .fval {
+    font-size: 0.95rem;
+    color: var(--text-3);
+    min-width: 0;
+  }
+  .fval.strong {
+    font-weight: 650;
+    font-size: 1.1rem;
+    color: var(--text);
+  }
+  .filled .fval {
+    color: var(--text);
+  }
+  .hint {
+    display: block;
+  }
+  .stars-empty {
+    color: #dcd9d2;
+    letter-spacing: 0.1em;
+  }
+  .decision-opts {
+    display: flex;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .radio {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
   }
   .evidence {
-    list-style: none;
-    margin: 0.85rem 0 0;
-    padding: 0.75rem 0 0;
-    border-top: 1px solid var(--border);
+    margin: 0.5rem 0 0;
+    padding-left: 1.3rem;
     display: grid;
-    gap: 0.35rem;
-    font-size: 0.85rem;
+    gap: 0.3rem;
+    font-size: 0.88rem;
+    color: var(--text);
   }
   .evidence:empty {
     display: none;
   }
   .evidence :global(li) {
-    display: flex;
-    gap: 0.5rem;
-    align-items: baseline;
-    animation: slide 240ms ease-out both;
-  }
-  .evidence :global(.n) {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.2rem;
-    height: 1.2rem;
-    border-radius: 4px;
-    background: var(--brand-soft);
-    color: var(--brand-ink);
-    font-size: 0.68rem;
-    font-weight: 700;
-    flex: none;
-  }
-  .evidence :global(.t) {
-    color: var(--text);
+    animation: appear 220ms ease-out both;
   }
   .evidence :global(.d) {
+    margin-left: 0.4rem;
     color: var(--text-3);
-    font-size: 0.78rem;
-    white-space: nowrap;
+    font-size: 0.8rem;
   }
-  .p-error {
-    margin: 0.85rem 0 0;
-    padding: 0.6rem 0.8rem;
-    border-radius: var(--radius-sm);
-    background: var(--red-soft);
-    color: var(--red);
-    font-weight: 600;
+  /* live states */
+  .fval :global(.working) {
+    color: var(--text);
+    font-weight: 550;
+  }
+  .fval :global(.working)::after {
+    content: '';
+    display: inline-block;
+    width: 0.55em;
+    height: 0.55em;
+    margin-left: 0.45em;
+    border-radius: 50%;
+    border: 2px solid var(--text);
+    border-right-color: transparent;
+    animation: spin 0.8s linear infinite;
+    vertical-align: -0.05em;
+  }
+  .fval :global(.ok) {
+    color: var(--green);
+    font-weight: 550;
+  }
+  .status {
+    margin: 0;
+    padding: 0 1.5rem;
     font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--red);
+  }
+  .status:not(:empty) {
+    padding: 0.85rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--red-soft);
+  }
+  .sheet-foot {
+    margin: 0;
+    padding: 0.8rem 1.5rem;
+    font-size: 0.8rem;
+    color: var(--text-3);
   }
   @keyframes spin {
     to {
       transform: rotate(360deg);
     }
   }
-  @keyframes slide {
+  @keyframes appear {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(3px);
     }
   }
 
-  /* example card */
-  .example {
-    display: block;
-    overflow: hidden;
-    padding: 1.25rem;
-    color: inherit;
-    text-decoration: none !important;
-    box-shadow: var(--shadow-lg);
-    transform: rotate(1deg);
-    transition: transform 200ms ease;
-  }
-  .example:hover {
-    transform: rotate(0deg) translateY(-2px);
-  }
-  .example p {
-    margin: 0;
-  }
-  .ex-band {
+  .section-head {
     display: flex;
     justify-content: space-between;
-    margin: -1.25rem -1.25rem 1.1rem;
-    padding: 0.85rem 1.25rem 2.4rem;
-    border-radius: var(--radius) var(--radius) 0 0;
-    background: linear-gradient(120deg, #ff7542 0%, #df5adc 45%, #316bf4 100%);
-    color: #fff;
-    font-family: var(--mono);
-    font-size: 0.66rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    align-items: baseline;
+    gap: 1rem;
+    margin: 2.75rem 0 0.75rem;
   }
-  .ex-head .avatar {
-    margin-top: -2.6rem;
-    width: 56px;
-    height: 56px;
-    box-shadow: 0 0 0 4px #fff;
+  .section-head h2 {
+    font-size: 1.25rem;
+    margin: 0;
   }
-  .ex-head {
-    display: flex;
-    gap: 0.75rem;
-    align-items: flex-start;
-  }
-  .ex-who {
-    flex: 1;
-    min-width: 0;
-  }
-  .ex-name {
-    font-weight: 750;
-    font-size: 1.15rem;
-  }
-  .ex-title {
-    font-size: 0.85rem;
-    color: var(--text-2);
-  }
-  .ex-overall {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    margin: 0.9rem 0 0.75rem;
-    font-weight: 600;
+  .section-head a {
     font-size: 0.9rem;
   }
-  .ex-comp {
-    list-style: none;
-    padding: 0;
+  .filled {
+    transition: border-color 150ms ease;
+  }
+  .filled:hover {
+    border-color: var(--border-strong);
+  }
+  .stars {
+    margin-right: 0.5rem;
+  }
+  .rating-label {
+    font-weight: 550;
+  }
+  .ach {
     margin: 0;
-    display: grid;
-    gap: 0.45rem;
-    font-size: 0.85rem;
-  }
-  .ex-comp li {
-    display: grid;
-    grid-template-columns: 7.5rem 1fr;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  .ex-bar {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 3px;
-  }
-  .ex-bar i {
-    height: 7px;
-    border-radius: 4px;
-    background: var(--gray-soft);
-  }
-  .ex-bar i.on {
-    background: var(--brand);
-  }
-  .ex-ach {
-    margin-top: 0.9rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border);
-  }
-  .ex-sub {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--text-3);
-    margin-bottom: 0.4rem !important;
-  }
-  .ex-ach ul {
-    margin: 0;
-    padding-left: 1.1rem;
+    padding-left: 1.2rem;
     display: grid;
     gap: 0.35rem;
-    font-size: 0.85rem;
+  }
+  .ach li.redacted {
+    text-decoration: line-through;
+    text-decoration-color: var(--red);
+    color: var(--text-3);
   }
   .cite {
     display: inline-grid;
     place-items: center;
-    min-width: 1.1rem;
-    height: 1.1rem;
+    min-width: 1.15rem;
+    height: 1.15rem;
     margin-left: 0.3rem;
     border-radius: 4px;
-    background: var(--brand-soft);
-    color: var(--brand-ink);
-    font-size: 0.65rem;
-    font-weight: 700;
-  }
-  .ex-foot {
-    margin-top: 0.9rem !important;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--brand);
-  }
-
-  /* lower */
-  .lower {
-    display: grid;
-    gap: 2rem;
-    padding-bottom: 1rem;
-  }
-  .how h2 {
-    font-size: clamp(1.6rem, 3.5vw, 2.4rem) !important;
-    margin: 0 0 1rem !important;
-    text-align: center;
-  }
-  .how-steps {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 1rem;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-  .how-steps li {
-    display: grid;
-    gap: 0.35rem;
-    align-content: start;
-    padding: 1.1rem 1.2rem 1.3rem;
-    font-size: 0.9rem;
+    background: var(--gray-soft);
     color: var(--text-2);
-  }
-  .how-steps strong {
-    font-size: 1.15rem;
+    font-size: 0.68rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
-    color: var(--text);
-    margin-top: 0.4rem;
   }
-  .how > p {
-    text-align: center;
-  }
-  .table-card {
-    overflow: hidden;
-  }
-  .tc-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 1.1rem 1.25rem 0.6rem;
-    gap: 1rem;
-  }
-  .tc-head h2,
-  .how h2 {
-    font-size: 1rem;
+  .quote {
     margin: 0;
   }
-  .tc-head a {
-    font-size: 0.85rem;
+  .note {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--text-2);
+    font-size: 0.9rem;
+  }
+  .list {
+    overflow: hidden;
   }
   .dir {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
   }
   .dir th {
     text-align: left;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--text-3);
-    padding: 0.5rem 1.25rem;
+    padding: 0.6rem 1.25rem;
     border-bottom: 1px solid var(--border);
-    background: #fafbfd;
+    background: #fbfaf8;
   }
   .dir td {
     padding: 0.6rem 1.25rem;
     border-bottom: 1px solid var(--border);
-    vertical-align: middle;
   }
   .dir tr:last-child td {
     border-bottom: none;
   }
-  .emp {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
+  .dir a {
     font-weight: 600;
     color: var(--text);
   }
-  .stars.sm {
-    font-size: 0.85rem;
-  }
-  .pad {
-    padding: 0 1.25rem 1.25rem;
-  }
 
-  .small {
-    font-size: 0.85rem;
-    margin: 0;
-  }
-
-  @media (max-width: 900px) {
-    .hero,
-    .lower {
-      grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 640px) {
+    .field {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+      padding: 0.75rem 1.1rem;
     }
-    .how-steps {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .field.employee {
+      padding: 1.1rem;
     }
-    .hero {
-      padding-top: 2rem;
+    .employee-row {
+      flex-direction: column;
     }
-    .example {
-      transform: none;
-    }
-  }
-  @media (max-width: 600px) {
-    h1 {
-      font-size: 2rem;
-    }
-    .rot {
-      white-space: normal;
-    }
-    .row {
-      flex-wrap: wrap;
-    }
-    .row input {
-      flex: 1 1 100%;
-      order: 1;
-    }
-    .search {
-      display: none;
-    }
-    .row .btn {
-      order: 2;
-      flex: 1 1 100%;
+    .sheet-head,
+    .sheet-foot {
+      padding-left: 1.1rem;
+      padding-right: 1.1rem;
     }
     .hide-sm {
       display: none;
-    }
-    .dir td,
-    .dir th {
-      padding-left: 0.85rem;
-      padding-right: 0.85rem;
-    }
-    .chips-label {
-      display: none;
-    }
-    .how-steps {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
 
 <script>
   import type { ReviewEvent } from '../lib/types';
-  import { hue, initials } from '../lib/ui';
 
   const form = document.getElementById('intake') as HTMLFormElement;
   const input = document.getElementById('q') as HTMLInputElement;
-  const panel = document.getElementById('progress')!;
-  const pName = document.getElementById('p-name')!;
-  const pSub = document.getElementById('p-sub')!;
-  const pAvatar = document.getElementById('p-avatar') as HTMLElement;
-  const steps = document.getElementById('steps')!;
-  const evidence = document.getElementById('evidence')!;
-  const pError = document.getElementById('p-error')!;
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const evidence = document.getElementById('evidence')!;
+  const status = document.getElementById('status')!;
+  const slot = (name: string) => form.querySelector<HTMLElement>(`[data-slot="${name}"]`)!;
+  const initial = new Map<string, string>();
+  for (const el of form.querySelectorAll<HTMLElement>('[data-slot]')) initial.set(el.dataset.slot!, el.innerHTML);
 
   // Rotating subject in the headline.
   const rot = document.querySelector<HTMLElement>('.rot');
@@ -698,48 +533,41 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
     setInterval(() => {
       i = (i + 1) % words.length;
       rot.textContent = words[i];
-    }, 2200);
+    }, 2400);
+  }
+
+  function setText(name: string, text: string, cls: 'working' | 'ok' | '' = '') {
+    const el = slot(name);
+    if (name === 'research') {
+      const hint = el.querySelector('.hint');
+      if (hint) {
+        hint.textContent = text;
+        hint.className = `hint ${cls}`;
+      }
+      return;
+    }
+    el.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = text;
+    if (cls) span.className = cls;
+    el.append(span);
+  }
+
+  function reset() {
+    for (const [name, html] of initial) slot(name).innerHTML = html;
+    status.textContent = '';
   }
 
   let busy = false;
-
-  function setStep(name: string) {
-    let reached = false;
-    for (const li of steps.querySelectorAll<HTMLElement>('li')) {
-      if (li.dataset.step === name) {
-        li.className = 'active';
-        reached = true;
-      } else {
-        li.className = reached ? '' : 'done';
-      }
-    }
-  }
-  function finishSteps() {
-    for (const li of steps.querySelectorAll<HTMLElement>('li')) li.className = 'done';
-  }
-  function fail(message: string) {
-    for (const li of steps.querySelectorAll<HTMLElement>('li.active')) li.className = '';
-    pError.textContent = message;
-    pError.hidden = false;
-  }
-  function setWho(name: string) {
-    pName.textContent = name;
-    pAvatar.textContent = initials(name);
-    pAvatar.style.setProperty('--hue', String(hue(name.toLowerCase())));
-  }
 
   async function file(name: string) {
     if (busy) return;
     busy = true;
     submit.disabled = true;
-    panel.hidden = false;
-    pError.hidden = true;
-    evidence.replaceChildren();
-    for (const li of steps.querySelectorAll<HTMLElement>('li')) li.className = '';
-    setWho(name);
-    pSub.textContent = 'Generating 2026 performance review';
-    setStep('intake');
-    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    reset();
+    const ev = document.getElementById('evidence')!;
+    ev.replaceChildren();
+    setText('title', 'Checking it’s a thing, not a person', 'working');
 
     try {
       const res = await fetch('/api/review', {
@@ -748,7 +576,8 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
         body: JSON.stringify({ name }),
       });
       if (res.status === 429) {
-        fail('HR is swamped. Give it a few minutes, or browse the stack rank.');
+        reset();
+        status.textContent = 'HR is swamped. Give it a few minutes, or browse the stack rank.';
         return;
       }
       if (!res.ok || !res.body) throw new Error(String(res.status));
@@ -765,54 +594,56 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
           const line = buffer.slice(0, nl).trim();
           buffer = buffer.slice(nl + 1);
           if (!line) continue;
-          const ev = JSON.parse(line) as ReviewEvent;
-          switch (ev.stage) {
+          const e = JSON.parse(line) as ReviewEvent;
+          switch (e.stage) {
             case 'opened':
-              setWho(ev.displayName);
-              if (ev.cached) {
-                pSub.textContent = 'Already reviewed this cycle. Opening the file…';
-                finishSteps();
+              input.value = e.displayName;
+              if (e.cached) {
+                setText('title', 'Already reviewed this cycle. Opening the file', 'working');
               } else {
-                setStep('research');
+                setText('title', 'Waiting for the record', '');
+                setText('research', 'Reading 2026 news', 'working');
               }
               break;
             case 'source': {
               sources++;
               const li = document.createElement('li');
-              const n = document.createElement('span');
-              n.className = 'n';
-              n.textContent = String(sources);
-              const t = document.createElement('span');
-              t.className = 't';
-              t.textContent = ev.source.title;
+              li.textContent = e.source.title;
               const d = document.createElement('span');
               d.className = 'd';
-              d.textContent = ev.source.domain;
-              li.append(n, t, d);
-              evidence.append(li);
+              d.textContent = e.source.domain;
+              li.append(d);
+              document.getElementById('evidence')!.append(li);
+              setText('research', `Reading 2026 news: ${sources} source${sources === 1 ? '' : 's'}`, 'working');
               break;
             }
             case 'drafting':
-              setStep('drafting');
-              if (!sources) pSub.textContent = 'No verifiable 2026 record found. Reviewing on vibes.';
+              setText('research', sources ? `${sources} sources on file` : 'No verifiable 2026 record. Reviewing on vibes.', 'ok');
+              setText('title', 'Writing the review', 'working');
+              setText('rating', 'Writing the review', 'working');
               break;
             case 'compliance':
-              setStep('compliance');
+              setText('title', 'Drafted', 'ok');
+              setText('rating', 'Drafted', 'ok');
+              setText('compliance', 'Checking every claim against its source', 'working');
               break;
             case 'refused':
             case 'error':
-              fail(ev.message);
+              reset();
+              status.textContent = e.message;
               return;
             case 'done':
-              finishSteps();
-              pSub.textContent = 'Review filed. Opening…';
-              location.href = `/r/${ev.review.slug}${ev.review.requests > 1 ? '' : '?new'}`;
+              setText('title', e.review.body.jobTitle, 'ok');
+              setText('compliance', 'Done', 'ok');
+              setText('decision', e.review.body.decision === 'Performance Improvement Plan' ? 'PIP' : e.review.body.decision, 'ok');
+              location.href = `/r/${e.review.slug}${e.review.requests > 1 ? '' : '?new'}`;
               return;
           }
         }
       }
     } catch {
-      fail('HR is having a moment. Please try again in a minute.');
+      reset();
+      status.textContent = 'HR is having a moment. Please try again in a minute.';
     } finally {
       busy = false;
       submit.disabled = false;
@@ -825,10 +656,10 @@ const rotating = ['Netlify', 'Friday deploys', 'Reply-all', 'JavaScript', 'Monda
     if (name) file(name);
   });
 
-  for (const chip of document.querySelectorAll<HTMLButtonElement>('.chip')) {
-    chip.addEventListener('click', () => {
-      input.value = chip.dataset.q!;
-      file(chip.dataset.q!);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.link-btn')) {
+    b.addEventListener('click', () => {
+      input.value = b.dataset.q!;
+      file(b.dataset.q!);
     });
   }
 
