@@ -192,8 +192,8 @@ const shortModel = (m: string | null) => (m ? m.replace(/^.*\//, '') : null);
       · filed in Netlify Database
     </p>
     <p class="label disclaimer">
-      Satire. Written by AI from public sources{review.models.compliance ? ', checked by a second model' : ''}. Not affiliated
-      with {review.displayName}. Every fact links to its source.
+      Satire. Written by AI{review.vibesMode ? '' : ' from public sources'}{review.models.compliance ? ', checked by a second model' : ''}. Not affiliated
+      with {review.displayName}.{review.vibesMode ? ' No verifiable 2026 sources were found, so every line here is opinion.' : ' Every fact links to its source.'}
       <a href={`https://github.com/rektor-jg/stack-ranked/issues/new?title=${encodeURIComponent(`Removal request: ${review.slug}`)}`}>Request removal</a>
     </p>
   </footer>
@@ -495,8 +495,8 @@ const shortModel = (m: string | null) => (m ? m.replace(/^.*\//, '') : null);
   .vibes-stamp {
     --tone: var(--stamp-red);
     position: absolute;
-    right: 9.5rem;
-    top: -1.4rem;
+    right: 11.5rem;
+    top: 0.9rem;
     transform: rotate(5deg);
   }
 

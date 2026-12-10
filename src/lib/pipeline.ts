@@ -133,10 +133,6 @@ export async function runReview(input: string, via: Review['requestedVia'], emit
   } catch (err) {
     await recordSpend(ledger.credits, false).catch(() => {});
     console.log(`review pipeline failed: ${err instanceof Error ? `${err.message}\n${err.stack}` : String(err)}`);
-    emit({
-      stage: 'error',
-      message: 'HR is having a moment. Please try again in a minute.',
-      ...(process.env.STACK_RANKED_DEBUG === '1' ? { detail: err instanceof Error ? err.message : String(err) } : {}),
-    } as ReviewEvent);
+    emit({ stage: 'error', message: 'HR is having a moment. Please try again in a minute.' });
   }
 }
