@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 import { Ledger, moderateFeedback } from './ai';
-import { findReview, insertFeedback, recentFeedbackCount, recordSpend } from './db';
+import {
+  creditsSpentToday,
+  DAILY_CREDIT_BUDGET,
+  findReview,
+  insertFeedback,
+  recentFeedbackCount,
+  recordSpend,
+} from './db';
 
 const SALT = process.env.STACK_RANKED_SALT || process.env.SITE_ID || 'stack-ranked';
 
@@ -34,6 +41,11 @@ export async function submitFeedback(
   const ipHash = hashIp(ip);
   if ((await recentFeedbackCount(ipHash)) >= 5) {
     return { status: 429, approved: false, message: 'HR appreciates your enthusiasm. Try again in an hour.' };
+  }
+
+  // Moderation calls the AI Gateway too, so it respects the same daily budget.
+  if ((await creditsSpentToday()) >= DAILY_CREDIT_BUDGET) {
+    return { status: 503, approved: false, message: 'HR is out of office today. Try again tomorrow.' };
   }
 
   const ledger = new Ledger();

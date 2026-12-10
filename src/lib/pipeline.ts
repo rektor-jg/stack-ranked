@@ -22,6 +22,16 @@ export const REFUSAL_MESSAGES: Record<string, string> = {
 type Emit = (event: ReviewEvent) => void;
 
 /**
+ * An alias maps another spelling onto an existing file. Only accept spellings that
+ * clearly name the same subject, so odd inputs can't hijack someone else's file.
+ */
+function aliasesFor(inputSlug: string, slug: string): string[] {
+  if (inputSlug === slug) return [];
+  const related = inputSlug.includes(slug) || slug.includes(inputSlug);
+  return related && inputSlug.length <= slug.length + 12 ? [inputSlug] : [];
+}
+
+/**
  * Resolve a subject to a review: cache first (Netlify Database), otherwise run the
  * intake -> research -> write -> compliance chain through Netlify AI Gateway.
  */
@@ -72,7 +82,7 @@ export async function runReview(input: string, via: Review['requestedVia'], emit
     // A different spelling may already have a file ("netlify.com" vs "Netlify").
     const existing = slug !== inputSlug ? await findReview(slug) : null;
     if (existing) {
-      await saveReview(existing, [inputSlug]);
+      await saveReview(existing, aliasesFor(inputSlug, existing.slug));
       await bumpRequests(existing.slug);
       await recordSpend(ledger.credits, false);
       emit({ stage: 'opened', displayName: existing.displayName, slug: existing.slug, cached: true });
@@ -117,7 +127,7 @@ export async function runReview(input: string, via: Review['requestedVia'], emit
       createdAt: new Date().toISOString(),
     };
 
-    await saveReview(review, [inputSlug]);
+    await saveReview(review, aliasesFor(inputSlug, slug));
     await recordSpend(ledger.credits, true);
     emit({ stage: 'done', review });
   } catch (err) {

@@ -61,12 +61,16 @@ export async function bumpRequests(slug: string): Promise<void> {
 }
 
 export async function findRefusal(slug: string): Promise<string | null> {
-  const rows = await db().sql<{ reason: string }>`SELECT reason FROM refusals WHERE slug = ${slug}`;
+  // Refusals expire after a week so a mistaken classification can't stick forever.
+  const rows = await db().sql<{ reason: string }>`
+    SELECT reason FROM refusals WHERE slug = ${slug} AND created_at > now() - interval '7 days'`;
   return rows[0]?.reason ?? null;
 }
 
 export async function saveRefusal(slug: string, reason: string): Promise<void> {
-  await db().sql`INSERT INTO refusals (slug, reason) VALUES (${slug}, ${reason}) ON CONFLICT (slug) DO NOTHING`;
+  await db().sql`
+    INSERT INTO refusals (slug, reason) VALUES (${slug}, ${reason})
+    ON CONFLICT (slug) DO UPDATE SET reason = EXCLUDED.reason, created_at = now()`;
 }
 
 export async function saveReview(review: Review, aliasSlugs: string[]): Promise<void> {

@@ -16,7 +16,9 @@ export function toSlug(text: string): string {
     .toLowerCase()
     .replace(/^https?:\/\//, '')
     .replace(/^www\./, '')
-    .replace(/\.(com|io|dev|app|org|net|ai|co)(\/.*)?$/, '')
+    .replace(/\/+$/, '')
+    // Only a bare domain collapses to its name; anything with a path keeps its full text.
+    .replace(/^([a-z0-9-]+)\.(com|io|dev|app|org|net|ai|co)$/, '$1')
     .replace(/^the\s+/, '')
     .replace(/[^a-z0-9+#]+/g, '-')
     .replace(/\+/g, 'plus')
