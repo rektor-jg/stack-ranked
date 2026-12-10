@@ -1,0 +1,67 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  path?: string;
+  ogImage?: string;
+  markdownHref?: string;
+  current?: 'home' | 'leaderboard' | 'built';
+}
+
+const { title, description, path = '/', ogImage = '/og-default.png', markdownHref, current } = Astro.props;
+const site = Astro.site ?? new URL(Astro.url.origin);
+const canonical = new URL(path, site).toString();
+const og = new URL(ogImage, site).toString();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+    <meta name="theme-color" content="#d9ccb2" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={og} />
+  </head>
+  <body>
+    <header class="site-header no-print">
+      <div class="wrap">
+        <a class="brand" href="/">Stack Ranked <span>· Human Resources</span></a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/" aria-current={current === 'home' ? 'page' : undefined}>New review</a>
+          <a href="/leaderboard" aria-current={current === 'leaderboard' ? 'page' : undefined}>Stack rank</a>
+          <a href="/built" aria-current={current === 'built' ? 'page' : undefined}>How it works</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer no-print">
+      <div class="wrap">
+        <p>Satire. Reviews are written by AI from public sources and checked by a second model. Not affiliated with anything reviewed.</p>
+        <p>
+          Built on Netlify AI Gateway + Netlify Database for Netlify Unwrapped 2026 ·
+          <a href="https://github.com/rektor-jg/stack-ranked">Source</a> ·
+          <a href="/llms.txt">llms.txt</a> ·
+          Accountable human: Jacob Mountain
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

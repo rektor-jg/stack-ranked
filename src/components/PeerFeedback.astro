@@ -1,0 +1,149 @@
+---
+interface Props {
+  slug: string;
+  name: string;
+}
+const { slug, name } = Astro.props;
+---
+
+<section class="peer paper no-print" aria-labelledby="peer-h" data-peer={slug}>
+  <h2 id="peer-h">360° peer feedback</h2>
+  <p class="hint">Worked with {name} this year? Leave one line for their file. Anonymous, moderated, 140 characters.</p>
+  <ul class="notes" role="list" aria-live="polite">
+    <li class="empty">Loading the file…</li>
+  </ul>
+  <form class="peer-form">
+    <label class="sr-only" for="peer-input">Your one-line peer review</label>
+    <input id="peer-input" name="body" maxlength="140" required autocomplete="off" placeholder="Consistently shows up. Mostly on Fridays." />
+    <button class="btn" type="submit">Submit to HR</button>
+  </form>
+  <p class="peer-status" role="status" aria-live="polite"></p>
+</section>
+
+<style>
+  .peer {
+    max-width: 820px;
+    margin: 1.5rem auto 0;
+    padding: 1.25rem 1.5rem;
+  }
+  h2 {
+    font-size: 1.05rem;
+    margin: 0 0 0.25rem;
+  }
+  .hint {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+  .notes {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.9rem;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .notes :global(li) {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    background: #fff9d6;
+    border-left: 3px solid var(--marker);
+    padding: 0.4rem 0.6rem;
+  }
+  .notes :global(li.empty) {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--ink-faint);
+  }
+  .notes :global(.via) {
+    color: var(--ink-faint);
+    font-size: 0.7rem;
+    margin-left: 0.4rem;
+  }
+  .peer-form {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .peer-form input {
+    flex: 1 1 260px;
+    font: 0.92rem var(--mono);
+    padding: 0.7rem 0.75rem;
+    border: 1.5px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+  }
+  .peer-status {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    min-height: 1.2em;
+    margin: 0.5rem 0 0;
+  }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-peer]')) {
+    const slug = root.dataset.peer!;
+    const list = root.querySelector('.notes')!;
+    const form = root.querySelector<HTMLFormElement>('.peer-form')!;
+    const status = root.querySelector('.peer-status')!;
+
+    const render = (items: { body: string; via: string }[]) => {
+      list.replaceChildren();
+      if (!items.length) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = 'No peer feedback on file yet.';
+        list.append(li);
+        return;
+      }
+      for (const item of items) {
+        const li = document.createElement('li');
+        li.textContent = `“${item.body}”`;
+        if (item.via === 'agent') {
+          const via = document.createElement('span');
+          via.className = 'via';
+          via.textContent = 'via agent';
+          li.append(via);
+        }
+        list.append(li);
+      }
+    };
+
+    fetch(`/api/feedback/${slug}`)
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((d) => render(d.items ?? []))
+      .catch(() => render([]));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = form.elements.namedItem('body') as HTMLInputElement;
+      const body = input.value.trim();
+      if (!body) return;
+      const button = form.querySelector('button')!;
+      button.disabled = true;
+      status.textContent = 'Filing…';
+      try {
+        const res = await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ slug, body }),
+        });
+        const data = await res.json().catch(() => ({}));
+        status.textContent = data.message ?? (res.ok ? 'Filed.' : 'HR could not file that.');
+        if (res.ok && data.approved) {
+          input.value = '';
+          const li = document.createElement('li');
+          li.textContent = `“${body}”`;
+          list.querySelector('.empty')?.remove();
+          list.prepend(li);
+        }
+      } catch {
+        status.textContent = 'HR could not file that. Try again later.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>

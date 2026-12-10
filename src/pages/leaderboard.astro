@@ -1,0 +1,183 @@
+---
+import Base from '../layouts/Base.astro';
+import { onPip, stackRank } from '../lib/db';
+import { RATING_LABELS } from '../lib/types';
+
+export const prerender = false;
+
+Astro.response.headers.set('Netlify-CDN-Cache-Control', 'public, durable, s-maxage=60, stale-while-revalidate=600');
+Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+
+const [ranked, pip] = await Promise.all([stackRank(50), onPip(8)]);
+const top = ranked[0];
+const short = (d: string) => (d === 'Performance Improvement Plan' ? 'PIP' : d);
+---
+
+<Base
+  title="The 2026 Stack Rank · Stack Ranked"
+  description="Every subject HR reviewed in 2026, stack-ranked by overall rating and how often it was requested."
+  path="/leaderboard"
+  current="leaderboard"
+>
+  <div class="wrap page">
+    <article class="paper sheet">
+      <header>
+        <p class="label">Stack Ranked · Human Resources · Calibration committee</p>
+        <h1>The 2026 Stack Rank</h1>
+        <p class="sub">
+          Every subject reviewed this year, ranked by overall rating, then by how often visitors pulled its file.
+          Computed live in Netlify Database with <code>RANK() OVER</code>.
+        </p>
+      </header>
+
+      {top && (
+        <section class="eoty" aria-label="Employee of the Year">
+          <p class="label">Employee of the Year 2026 (so far)</p>
+          <a class="eoty-name" href={`/r/${top.slug}`}>{top.display_name}</a>
+          <p class="typed small">{top.job_title} · {RATING_LABELS[top.rating]}</p>
+        </section>
+      )}
+
+      {ranked.length ? (
+        <table class="rank">
+          <thead>
+            <tr>
+              <th scope="col" class="label">#</th>
+              <th scope="col" class="label">Employee</th>
+              <th scope="col" class="label">Rating</th>
+              <th scope="col" class="label">Decision</th>
+              <th scope="col" class="label num-col">Files pulled</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ranked.map((r) => (
+              <tr>
+                <td class="typed">{r.rank}</td>
+                <td>
+                  <a href={`/r/${r.slug}`}>{r.display_name}</a>
+                  <span class="jt">{r.job_title}</span>
+                </td>
+                <td class="typed">{r.rating}/5</td>
+                <td>
+                  <span class:list={['dec', { pip: r.decision === 'Performance Improvement Plan', promo: r.decision === 'Promoted' }]}>
+                    {short(r.decision)}
+                  </span>
+                </td>
+                <td class="typed num-col">{r.requests}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p class="typed">No reviews filed yet.</p>
+      )}
+
+      {pip.length > 0 && (
+        <section class="pip-list">
+          <h2 class="label">Currently on a PIP</h2>
+          <p>
+            {pip.map((r, i) => (
+              <>
+                <a href={`/r/${r.slug}`}>{r.display_name}</a>
+                {i < pip.length - 1 ? ', ' : ''}
+              </>
+            ))}
+          </p>
+        </section>
+      )}
+    </article>
+  </div>
+</Base>
+
+<style>
+  .page {
+    padding: 1rem 0 2rem;
+  }
+  .sheet {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    margin: 0.4rem 0 0.4rem;
+    line-height: 1.1;
+  }
+  .sub {
+    color: var(--ink-soft);
+    margin: 0 0 1.4rem;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: rgba(31, 42, 68, 0.06);
+    padding: 0.05em 0.3em;
+  }
+  .eoty {
+    border: 2px solid var(--ink);
+    padding: 0.9rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .eoty-name {
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .eoty p {
+    margin: 0.2rem 0 0;
+  }
+  .typed.small {
+    font-size: 0.85rem;
+  }
+  .rank {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .rank th,
+  .rank td {
+    text-align: left;
+    padding: 0.55rem 0.5rem 0.55rem 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .rank thead th {
+    border-bottom: 1.5px solid var(--rule-strong);
+  }
+  .rank a {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .rank a:hover {
+    text-decoration: underline;
+  }
+  .jt {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+  }
+  .num-col {
+    text-align: right !important;
+  }
+  .dec {
+    font: 600 0.72rem var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--stamp-blue);
+  }
+  .dec.pip {
+    color: var(--stamp-red);
+  }
+  .dec.promo {
+    color: var(--stamp-green);
+  }
+  .pip-list {
+    margin-top: 1.5rem;
+  }
+  @media (max-width: 600px) {
+    .rank th:nth-child(3),
+    .rank td:nth-child(3),
+    .rank th:nth-child(5),
+    .rank td:nth-child(5) {
+      display: none;
+    }
+  }
+</style>

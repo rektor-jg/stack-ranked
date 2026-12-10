@@ -1,0 +1,28 @@
+{
+  "name": "stack-ranked",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/netlify": "^8.2.15",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource/homemade-apple": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@netlify/database": "^2.0.4",
+    "@netlify/functions": "^7.0.0",
+    "astro": "^7.5.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  }
+}

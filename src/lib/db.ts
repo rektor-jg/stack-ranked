@@ -1,0 +1,197 @@
+import { getDatabase } from '@netlify/database';
+import type { Review } from './types';
+
+let _db: ReturnType<typeof getDatabase> | null = null;
+export function db() {
+  if (!_db) _db = getDatabase();
+  return _db;
+}
+
+/** Daily AI budget (estimated credits). Above it, HR is "out of office" for new subjects. */
+export const DAILY_CREDIT_BUDGET = Number(process.env.STACK_RANKED_DAILY_CREDITS || 25);
+
+interface ReviewRow {
+  slug: string;
+  display_name: string;
+  subject_type: string;
+  rating: number;
+  decision: string;
+  vibes_mode: boolean;
+  payload: any;
+  sources: any;
+  models: any;
+  credits: string | number;
+  duration_ms: number;
+  requested_via: 'web' | 'agent' | 'seed';
+  requests: number;
+  created_at: string | Date;
+}
+
+function toReview(row: ReviewRow): Review {
+  const payload = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
+  return {
+    slug: row.slug,
+    displayName: row.display_name,
+    subjectType: row.subject_type as Review['subjectType'],
+    employeeId: payload.employeeId,
+    vibesMode: row.vibes_mode,
+    body: payload.body,
+    facts: payload.facts ?? [],
+    sources: typeof row.sources === 'string' ? JSON.parse(row.sources) : row.sources,
+    models: typeof row.models === 'string' ? JSON.parse(row.models) : row.models,
+    credits: Number(row.credits),
+    durationMs: row.duration_ms,
+    requestedVia: row.requested_via,
+    requests: row.requests,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+export async function findReview(slug: string): Promise<Review | null> {
+  const rows = await db().sql<ReviewRow>`
+    SELECT r.* FROM reviews r
+    WHERE r.slug = ${slug}
+       OR r.slug = (SELECT a.slug FROM aliases a WHERE a.alias = ${slug})
+    LIMIT 1`;
+  return rows[0] ? toReview(rows[0]) : null;
+}
+
+export async function bumpRequests(slug: string): Promise<void> {
+  await db().sql`UPDATE reviews SET requests = requests + 1 WHERE slug = ${slug}`;
+}
+
+export async function findRefusal(slug: string): Promise<string | null> {
+  const rows = await db().sql<{ reason: string }>`SELECT reason FROM refusals WHERE slug = ${slug}`;
+  return rows[0]?.reason ?? null;
+}
+
+export async function saveRefusal(slug: string, reason: string): Promise<void> {
+  await db().sql`INSERT INTO refusals (slug, reason) VALUES (${slug}, ${reason}) ON CONFLICT (slug) DO NOTHING`;
+}
+
+export async function saveReview(review: Review, aliasSlugs: string[]): Promise<void> {
+  const payload = JSON.stringify({ employeeId: review.employeeId, body: review.body, facts: review.facts });
+  await db().sql`
+    INSERT INTO reviews (slug, display_name, subject_type, rating, decision, vibes_mode, payload, sources,
+                         models, credits, duration_ms, requested_via)
+    VALUES (${review.slug}, ${review.displayName}, ${review.subjectType}, ${review.body.rating},
+            ${review.body.decision}, ${review.vibesMode}, ${payload}::jsonb, ${JSON.stringify(review.sources)}::jsonb,
+            ${JSON.stringify(review.models)}::jsonb, ${review.credits}, ${review.durationMs}, ${review.requestedVia})
+    ON CONFLICT (slug) DO NOTHING`;
+  for (const alias of aliasSlugs) {
+    if (alias && alias !== review.slug) {
+      await db().sql`INSERT INTO aliases (alias, slug) VALUES (${alias}, ${review.slug}) ON CONFLICT (alias) DO NOTHING`;
+    }
+  }
+}
+
+export async function creditsSpentToday(): Promise<number> {
+  const rows = await db().sql<{ credits: string }>`SELECT credits FROM usage_daily WHERE day = CURRENT_DATE`;
+  return rows[0] ? Number(rows[0].credits) : 0;
+}
+
+export async function recordSpend(credits: number, newReview: boolean): Promise<void> {
+  const inc = newReview ? 1 : 0;
+  await db().sql`
+    INSERT INTO usage_daily (day, credits, reviews) VALUES (CURRENT_DATE, ${credits}, ${inc})
+    ON CONFLICT (day) DO UPDATE SET credits = usage_daily.credits + EXCLUDED.credits,
+                                    reviews = usage_daily.reviews + EXCLUDED.reviews`;
+}
+
+export interface RankedRow {
+  rank: number;
+  slug: string;
+  display_name: string;
+  rating: number;
+  decision: string;
+  requests: number;
+  job_title: string;
+}
+
+/** The literal stack rank: every reviewed subject, ranked with a window function. */
+export async function stackRank(limit = 50): Promise<RankedRow[]> {
+  return db().sql<RankedRow>`
+    SELECT RANK() OVER (ORDER BY rating DESC, requests DESC) AS rank,
+           slug, display_name, rating, decision, requests,
+           payload->'body'->>'jobTitle' AS job_title
+    FROM reviews
+    ORDER BY rank, created_at ASC
+    LIMIT ${limit}`;
+}
+
+export async function onPip(limit = 10): Promise<RankedRow[]> {
+  return db().sql<RankedRow>`
+    SELECT 0 AS rank, slug, display_name, rating, decision, requests,
+           payload->'body'->>'jobTitle' AS job_title
+    FROM reviews WHERE decision = 'Performance Improvement Plan'
+    ORDER BY requests DESC, created_at DESC LIMIT ${limit}`;
+}
+
+export async function recentReviews(limit = 8): Promise<RankedRow[]> {
+  return db().sql<RankedRow>`
+    SELECT 0 AS rank, slug, display_name, rating, decision, requests,
+           payload->'body'->>'jobTitle' AS job_title
+    FROM reviews ORDER BY created_at DESC LIMIT ${limit}`;
+}
+
+export async function stats() {
+  const rows = await db().sql<{
+    reviews: string;
+    promoted: string;
+    pip: string;
+    feedback: string;
+    avg_credits: string | null;
+    avg_ms: string | null;
+    sources: string;
+  }>`
+    SELECT
+      (SELECT COUNT(*) FROM reviews) AS reviews,
+      (SELECT COUNT(*) FROM reviews WHERE decision = 'Promoted') AS promoted,
+      (SELECT COUNT(*) FROM reviews WHERE decision = 'Performance Improvement Plan') AS pip,
+      (SELECT COUNT(*) FROM feedback WHERE status = 'approved') AS feedback,
+      (SELECT AVG(credits) FROM reviews WHERE requested_via <> 'seed') AS avg_credits,
+      (SELECT AVG(duration_ms) FROM reviews WHERE requested_via <> 'seed') AS avg_ms,
+      (SELECT COALESCE(SUM(jsonb_array_length(sources)), 0) FROM reviews) AS sources`;
+  const r = rows[0];
+  return {
+    reviews: Number(r.reviews),
+    promoted: Number(r.promoted),
+    pip: Number(r.pip),
+    feedback: Number(r.feedback),
+    avgCredits: r.avg_credits ? Number(r.avg_credits) : null,
+    avgMs: r.avg_ms ? Number(r.avg_ms) : null,
+    sources: Number(r.sources),
+  };
+}
+
+export interface FeedbackRow {
+  id: number;
+  body: string;
+  via: 'web' | 'agent';
+  created_at: string;
+}
+
+export async function approvedFeedback(slug: string, limit = 5): Promise<FeedbackRow[]> {
+  return db().sql<FeedbackRow>`
+    SELECT id, body, via, created_at FROM feedback
+    WHERE slug = ${slug} AND status = 'approved'
+    ORDER BY created_at DESC LIMIT ${limit}`;
+}
+
+export async function recentFeedbackCount(ipHash: string): Promise<number> {
+  const rows = await db().sql<{ n: string }>`
+    SELECT COUNT(*) AS n FROM feedback WHERE ip_hash = ${ipHash} AND created_at > now() - interval '1 hour'`;
+  return Number(rows[0]?.n ?? 0);
+}
+
+export async function insertFeedback(
+  slug: string,
+  body: string,
+  status: 'approved' | 'rejected',
+  via: 'web' | 'agent',
+  ipHash: string,
+): Promise<void> {
+  await db().sql`
+    INSERT INTO feedback (slug, body, status, via, ip_hash)
+    VALUES (${slug}, ${body}, ${status}, ${via}, ${ipHash})`;
+}

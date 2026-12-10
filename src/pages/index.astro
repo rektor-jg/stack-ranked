@@ -1,0 +1,396 @@
+---
+import Base from '../layouts/Base.astro';
+import { recentReviews, stats } from '../lib/db';
+
+export const prerender = false;
+
+Astro.response.headers.set('Netlify-CDN-Cache-Control', 'public, durable, s-maxage=60, stale-while-revalidate=600');
+Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+
+let recent: Awaited<ReturnType<typeof recentReviews>> = [];
+let counts: Awaited<ReturnType<typeof stats>> | null = null;
+try {
+  [recent, counts] = await Promise.all([recentReviews(8), stats()]);
+} catch (err) {
+  console.error('home: database unavailable', err);
+}
+
+const chips = ['Netlify', 'Friday deploys', 'JavaScript', 'AI agents', 'Mondays', 'Reply-all', 'Quarter-end close', 'Black Friday'];
+const decisionShort = (d: string) => (d === 'Performance Improvement Plan' ? 'PIP' : d);
+---
+
+<Base
+  title="Stack Ranked · Everything gets a 2026 performance review"
+  description="Type any company, tool or habit. HR files its 2026 performance review in seconds: real, cited 2026 events, competency scores and a decision. Promoted or PIP?"
+  current="home"
+>
+  <section class="wrap hero">
+    <p class="label">Annual review season · Form SR-26</p>
+    <h1>Everything gets a 2026 performance&nbsp;review.</h1>
+    <p class="lede">
+      Type a company, a tool or a habit. HR pulls its 2026 record from the web, scores it against the competency framework,
+      and decides: promoted, or PIP.
+    </p>
+
+    <form class="intake" id="intake" action="/" method="get">
+      <label class="label" for="q">Who's up for review?</label>
+      <div class="row">
+        <input id="q" name="q" maxlength="60" required autocomplete="off" spellcheck="false" placeholder="e.g. Friday deploys" />
+        <button class="btn" type="submit">File review</button>
+      </div>
+      <ul class="chips" role="list" aria-label="Examples">
+        {chips.map((c) => <li><button type="button" class="chip" data-q={c}>{c}</button></li>)}
+      </ul>
+    </form>
+
+    <div class="slip paper" id="slip" hidden aria-live="polite">
+      <p class="label">Personnel file</p>
+      <p class="slip-name typed" id="slip-name"></p>
+      <ol class="slip-steps" id="slip-steps"></ol>
+      <ul class="evidence" id="evidence" role="list"></ul>
+    </div>
+  </section>
+
+  <section class="wrap below">
+    <div class="recent">
+      <h2 class="label">Recently filed</h2>
+      {recent.length ? (
+        <ul role="list">
+          {recent.map((r) => (
+            <li>
+              <a href={`/r/${r.slug}`}>
+                <span class="rn">{r.display_name}</span>
+                <span class:list={['rd', { pip: r.decision === 'Performance Improvement Plan', promo: r.decision === 'Promoted' }]}>
+                  {decisionShort(r.decision)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="typed small">The filing cabinet is empty. Be the first to start a review.</p>
+      )}
+    </div>
+    <div class="how">
+      <h2 class="label">How HR works</h2>
+      <ol>
+        <li><strong>Intake.</strong> A fast model checks it's a thing, not a person.</li>
+        <li><strong>Research.</strong> A web-search model finds what really happened to it in 2026, with sources.</li>
+        <li><strong>Review.</strong> Another model writes the review. Achievements may only restate cited facts.</li>
+        <li><strong>Compliance.</strong> A third model, from a different provider, redacts any claim its source doesn't support.</li>
+      </ol>
+      <p class="typed small">
+        All four run through Netlify AI Gateway. Every review is filed in Netlify Database, which also keeps the
+        <a href="/leaderboard">stack rank</a>{counts ? ` of ${counts.reviews} subjects` : ''}. <a href="/built">Details</a>.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding: 2.5rem 0 1rem;
+    max-width: 760px;
+  }
+  h1 {
+    font-size: clamp(2.1rem, 6vw, 3.4rem);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    margin: 0.4rem 0 0.8rem;
+    font-weight: 700;
+  }
+  .lede {
+    font-size: 1.15rem;
+    color: var(--ink-soft);
+    max-width: 38rem;
+    margin: 0 0 1.6rem;
+  }
+  .intake {
+    background: var(--paper);
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--radius);
+    padding: 1rem 1rem 0.9rem;
+    box-shadow: 0 14px 30px -18px rgba(60, 45, 20, 0.5);
+  }
+  .row {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+    flex-wrap: wrap;
+  }
+  .row input {
+    flex: 1 1 240px;
+    font: 500 1.25rem var(--mono);
+    color: var(--ink);
+    padding: 0.7rem 0.2rem;
+    border: none;
+    border-bottom: 2px solid var(--ink);
+    background: transparent;
+    border-radius: 0;
+  }
+  .row input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--stamp-blue);
+  }
+  .chips {
+    list-style: none;
+    padding: 0;
+    margin: 0.85rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .chip {
+    font: 0.78rem var(--mono);
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px dashed var(--rule-strong);
+    border-radius: 2px;
+    padding: 0.3rem 0.55rem;
+    cursor: pointer;
+  }
+  .chip:hover {
+    color: var(--ink);
+    border-style: solid;
+    background: #fff;
+  }
+  .slip {
+    margin-top: 1.1rem;
+    padding: 1.1rem 1.3rem;
+  }
+  .slip-name {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 0.1rem 0 0.6rem;
+  }
+  .slip-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.6rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+  .slip-steps :global(li) {
+    padding: 0.15rem 0;
+    color: var(--ink-soft);
+  }
+  .slip-steps :global(li.now)::after {
+    content: '▍';
+    animation: blink 1s steps(2) infinite;
+    margin-left: 0.2rem;
+  }
+  .slip-steps :global(li.refusal) {
+    color: var(--stamp-red);
+    font-weight: 600;
+  }
+  .evidence {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+  }
+  .evidence :global(li) {
+    display: flex;
+    gap: 0.5rem;
+    animation: slide 240ms ease-out both;
+  }
+  .evidence :global(.n) {
+    font-family: var(--mono);
+    color: var(--stamp-blue);
+    flex: none;
+  }
+  .evidence :global(.d) {
+    font-family: var(--mono);
+    color: var(--ink-faint);
+    font-size: 0.72rem;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes slide {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  .below {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 2.5rem;
+    padding: 2rem 0 0;
+    max-width: 880px;
+  }
+  .recent ul {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+  }
+  .recent li a {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid rgba(31, 42, 68, 0.15);
+    text-decoration: none;
+  }
+  .rn {
+    font-weight: 600;
+  }
+  .rd {
+    font: 600 0.72rem var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--stamp-blue);
+    align-self: center;
+  }
+  .rd.pip {
+    color: var(--stamp-red);
+  }
+  .rd.promo {
+    color: var(--stamp-green);
+  }
+  .how ol {
+    padding-left: 1.2rem;
+    margin: 0.5rem 0 0.75rem;
+    font-size: 0.95rem;
+  }
+  .how li {
+    margin: 0.35rem 0;
+  }
+  .typed.small {
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  @media (max-width: 700px) {
+    .below {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import type { ReviewEvent } from '../lib/types';
+
+  const form = document.getElementById('intake') as HTMLFormElement;
+  const input = document.getElementById('q') as HTMLInputElement;
+  const slip = document.getElementById('slip')!;
+  const slipName = document.getElementById('slip-name')!;
+  const steps = document.getElementById('slip-steps')!;
+  const evidence = document.getElementById('evidence')!;
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+  let busy = false;
+
+  function step(text: string, cls = 'now') {
+    steps.querySelector('.now')?.classList.remove('now');
+    const li = document.createElement('li');
+    li.textContent = text;
+    if (cls) li.className = cls;
+    steps.append(li);
+  }
+
+  async function file(name: string) {
+    if (busy) return;
+    busy = true;
+    submit.disabled = true;
+    slip.hidden = false;
+    slipName.textContent = name;
+    steps.replaceChildren();
+    evidence.replaceChildren();
+    step('Opening personnel file…');
+
+    try {
+      const res = await fetch('/api/review', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      if (res.status === 429) {
+        step('HR is swamped. Give it a few minutes, or browse the stack rank.', 'refusal');
+        return;
+      }
+      if (!res.ok || !res.body) throw new Error(String(res.status));
+
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '';
+      let sources = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        let nl: number;
+        while ((nl = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, nl).trim();
+          buffer = buffer.slice(nl + 1);
+          if (!line) continue;
+          const ev = JSON.parse(line) as ReviewEvent;
+          switch (ev.stage) {
+            case 'opened':
+              slipName.textContent = ev.displayName;
+              step(ev.cached ? 'File found in the cabinet.' : 'Pulling the 2026 record from the web…');
+              break;
+            case 'source': {
+              sources++;
+              const li = document.createElement('li');
+              const n = document.createElement('span');
+              n.className = 'n';
+              n.textContent = `[${sources}]`;
+              const t = document.createElement('span');
+              t.textContent = ev.source.title;
+              const d = document.createElement('span');
+              d.className = 'd';
+              d.textContent = ev.source.domain;
+              li.append(n, t, d);
+              evidence.append(li);
+              break;
+            }
+            case 'drafting':
+              step(sources ? `${sources} sources on file. Drafting the review…` : 'No 2026 record found. Drafting from vibes…');
+              break;
+            case 'compliance':
+              step('HR Compliance is checking every claim against its source…');
+              break;
+            case 'refused':
+              step(ev.message, 'refusal');
+              return;
+            case 'error':
+              step(ev.message, 'refusal');
+              return;
+            case 'done':
+              step('Filed.', '');
+              location.href = `/r/${ev.review.slug}${ev.review.requests > 1 ? '' : '?new'}`;
+              return;
+          }
+        }
+      }
+    } catch {
+      step('HR is having a moment. Please try again in a minute.', 'refusal');
+    } finally {
+      busy = false;
+      submit.disabled = false;
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (name) file(name);
+  });
+
+  for (const chip of document.querySelectorAll<HTMLButtonElement>('.chip')) {
+    chip.addEventListener('click', () => {
+      input.value = chip.dataset.q!;
+      file(chip.dataset.q!);
+    });
+  }
+
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) {
+    input.value = q;
+    file(q);
+  }
+</script>
