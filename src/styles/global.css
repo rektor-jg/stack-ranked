@@ -1,5 +1,4 @@
 @import '@fontsource-variable/source-serif-4/opsz.css';
-@import '@fontsource-variable/source-serif-4/opsz-italic.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@fontsource/ibm-plex-mono/600.css';
@@ -12,7 +11,7 @@
   --paper-edge: #efe6d1;
   --ink: #1f2a44;
   --ink-soft: #4e5872;
-  --ink-faint: #7d8599;
+  --ink-faint: #656e84;
   --rule: #b8c5da;
   --rule-strong: #8fa1bf;
   --stamp-red: #b8322a;
