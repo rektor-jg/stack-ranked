@@ -7,8 +7,23 @@ export function db() {
   return _db;
 }
 
-/** Daily AI budget (estimated credits). Above it, HR is "out of office" for new subjects. */
-export const DAILY_CREDIT_BUDGET = Number(process.env.STACK_RANKED_DAILY_CREDITS || 25);
+/**
+ * Daily AI budget (estimated credits) for new reviews and moderation, sized so the
+ * free plan's credits last through Dec 31: more room on judging days, less after.
+ * Above it, HR is "out of office" for new subjects; filed reviews keep working.
+ */
+export function dailyCreditBudget(now = new Date()): number {
+  const override = Number(process.env.STACK_RANKED_DAILY_CREDITS);
+  if (Number.isFinite(override) && override > 0) return override;
+  const day = now.toISOString().slice(0, 10);
+  if (day < '2026-12-15') return 8;
+  if (day <= '2026-12-18') return 20; // judging and finale
+  return 4;
+}
+
+/** Hard ceiling on public AI spend from Dec 11 on (earlier rows were setup and testing). */
+export const TOTAL_CREDIT_BUDGET = Number(process.env.STACK_RANKED_TOTAL_CREDITS || 110);
+
 
 interface ReviewRow {
   slug: string;
@@ -210,12 +225,25 @@ export async function deleteReview(slug: string): Promise<void> {
  * Atomically reserve credits for a new review against the daily budget.
  * Returns false (and reserves nothing) when the reservation would exceed it.
  */
-export async function reserveBudget(amount: number, budget = DAILY_CREDIT_BUDGET): Promise<boolean> {
+export async function reserveBudget(amount: number, budget = dailyCreditBudget()): Promise<boolean> {
   if (amount > budget) return false;
+  if ((await totalCreditsSpent()) + amount > TOTAL_CREDIT_BUDGET) return false;
   const rows = await db().sql<{ credits: string }>`
     INSERT INTO usage_daily (day, credits, reviews) VALUES (CURRENT_DATE, ${amount}, 0)
     ON CONFLICT (day) DO UPDATE SET credits = usage_daily.credits + EXCLUDED.credits
     WHERE usage_daily.credits + EXCLUDED.credits <= ${budget}
     RETURNING credits`;
   return rows.length > 0;
+}
+
+export async function totalCreditsSpent(): Promise<number> {
+  const rows = await db().sql<{ total: string | null }>`
+    SELECT SUM(credits) AS total FROM usage_daily WHERE day >= DATE '2026-12-11'`;
+  return Number(rows[0]?.total ?? 0);
+}
+
+/** True when there is budget left today and overall for a small AI call (e.g. moderation). */
+export async function hasBudget(amount = 0.1): Promise<boolean> {
+  const [today, total] = await Promise.all([creditsSpentToday(), totalCreditsSpent()]);
+  return today + amount <= dailyCreditBudget() && total + amount <= TOTAL_CREDIT_BUDGET;
 }

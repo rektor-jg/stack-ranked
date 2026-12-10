@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Ledger, moderateFeedback } from './ai';
 import {
-  creditsSpentToday,
-  DAILY_CREDIT_BUDGET,
   findReview,
+  hasBudget,
   insertFeedback,
   recentFeedbackCount,
   recordSpend,
@@ -44,7 +43,7 @@ export async function submitFeedback(
   }
 
   // Moderation calls the AI Gateway too, so it respects the same daily budget.
-  if ((await creditsSpentToday()) >= DAILY_CREDIT_BUDGET) {
+  if (!(await hasBudget())) {
     return { status: 503, approved: false, message: 'HR is out of office today. Try again tomorrow.' };
   }
 
