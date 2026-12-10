@@ -194,6 +194,9 @@ export async function research(
         'Think like an annual review: the biggest launches, releases, milestones, numbers, funding, acquisitions, controversies, records and serious incidents.',
         'Spread them across the whole year (January to December), not just recent weeks. Skip minor changelog entries and status-page noise.',
         'Prefer primary sources and reputable publications over uptime trackers and aggregator sites.',
+        subjectType === 'concept' || subjectType === 'habit' || subjectType === 'object'
+          ? `"${name}" is a general ${subjectType}, not a brand: report 2026 news, studies, statistics, trends and notable moments about it. Ignore events, products or organizations that merely share its name.`
+          : 'Make sure every item is about this exact subject, not something with a similar name.',
         'Do not include anything about private individuals.',
         'Output one item per line, exactly in this format and nothing else:',
         'YYYY-MM-DD | one factual sentence [n]',
@@ -289,7 +292,10 @@ export async function writeReview(
       '- No slurs, no cruelty about tragedies, nothing sexual.',
       `- Competencies are exactly: ${COMPETENCIES.join(', ')}.`,
       `- Decision is one of: ${DECISIONS.join(', ')}. Ratings 4-5 usually mean Promoted; 3 Retained or Lateral Move; 1-2 Performance Improvement Plan; things fading out may get Promoted to Legacy.`,
-      '- jobTitle is a funny but plausible corporate title for the subject. manager is who it reports to, as a joke (e.g. "The Internet", "Your calendar").',
+      '- Use the whole rating scale and be decisive. Calibrate across all subjects: roughly a third end up on a Performance Improvement Plan (things people complain about, broke trust, had a rough year, or simply waste everyone\'s time), a third Retained or Lateral Move, a third Promoted. Do not default to 3 or Retained.',
+      '- jobTitle is specific and funny: an invented role that exposes what the subject really does (e.g. "Head of Unscheduled Weekend Work", "Chief Interruption Officer"). Never use "Senior Principal", never put the subject type in parentheses, never just restate the subject\'s name.',
+      '- department and manager are jokes too (e.g. manager "Your calendar", "The Internet", "Whoever replied last").',
+      '- managerComment is real prose, 3 to 5 sentences. Never a placeholder.',
       vibes
         ? '- There are no verified 2026 facts for this subject. Return an empty achievements list and keep every other section about general, timeless traits.'
         : '- Pick the 3 to 5 most interesting facts as achievements.',
@@ -365,6 +371,9 @@ export async function writeReview(
 export function looksMalformed(raw: any): boolean {
   const text = JSON.stringify(raw ?? {});
   if (/<\/?parameter|<\/?invoke|antml:/i.test(text)) return true;
+  const comment = typeof raw?.managerComment === 'string' ? raw.managerComment.trim() : '';
+  if (comment.length < 60 || /placeholder|lorem ipsum|\bTODO\b/i.test(comment)) return true;
+  if (typeof raw?.jobTitle !== 'string' || /\((concept|habit|event|object|company|product|technology|place)\)/i.test(raw.jobTitle)) return true;
   return !Array.isArray(raw?.goals) || !raw.goals.length || !Array.isArray(raw?.development) || !raw.development.length;
 }
 
@@ -410,7 +419,12 @@ export function sanitizeBody(raw: any, facts: Fact[], vibes: boolean): ReviewBod
     competencies,
     achievements,
     development: (raw?.development ?? []).map((d: unknown) => clip(d, 200)).filter(Boolean).slice(0, 3),
-    managerComment: clip(raw?.managerComment, 700),
+    managerComment: (() => {
+      const c = clip(raw?.managerComment, 700);
+      return c.length >= 40 && !/placeholder|lorem ipsum|\bTODO\b/i.test(c)
+        ? c
+        : 'The file speaks for itself. HR has nothing further to add at this time.';
+    })(),
     goals: (raw?.goals ?? []).map((g: unknown) => clip(g, 160)).filter(Boolean).slice(0, 3),
     decision,
     decisionNote: clip(raw?.decisionNote, 200),
