@@ -2,6 +2,25 @@ import type { Config } from '@netlify/functions';
 import { runReview } from '../../src/lib/pipeline';
 import { cleanInput } from '../../src/lib/slug';
 import type { ReviewEvent } from '../../src/lib/types';
+import { findReview } from '../../src/lib/db';
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function mockReview(name: string, emit: (e: ReviewEvent) => void) {
+  const review = (await findReview('netlify')) ?? (await findReview('kubernetes'));
+  if (!review) return emit({ stage: 'error', message: 'Mock mode needs a filed review in the local database.' });
+  emit({ stage: 'opened', displayName: name, slug: review.slug, cached: false });
+  for (const source of review.sources) {
+    await sleep(500);
+    emit({ stage: 'source', source });
+  }
+  await sleep(900);
+  emit({ stage: 'drafting' });
+  await sleep(2200);
+  emit({ stage: 'compliance' });
+  await sleep(1500);
+  emit({ stage: 'done', review: { ...review, requests: 1 } });
+}
 
 /**
  * POST /api/review  { "name": "Netlify" }
@@ -20,12 +39,19 @@ export default async (req: Request) => {
     async start(controller) {
       const emit = (event: ReviewEvent) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'));
       try {
+        // Local UI testing only: replay a filed review as a fake stream (never set in production).
+        if (process.env.STACK_RANKED_MOCK === '1' && process.env.NETLIFY_DEV === 'true') {
+          await mockReview(name, emit);
+          return;
+        }
         await runReview(name, via, emit);
       } catch (err) {
         console.error(err);
         emit({ stage: 'error', message: 'HR is having a moment. Please try again in a minute.' });
       } finally {
-        controller.close();
+        try {
+          controller.close();
+        } catch {}
       }
     },
   });

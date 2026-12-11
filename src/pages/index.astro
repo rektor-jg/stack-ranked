@@ -97,6 +97,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
         </aside>
 
         <div class="pane">
+          <div class="progress" aria-hidden="true"><i data-slot="progress"></i></div>
           <div class="pane-top">
             <p class="pane-status" data-slot="status">Example · filed {new Date(example.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</p>
             <span class="mono pane-id" data-slot="id">{example.employeeId}</span>
@@ -436,6 +437,60 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     border-radius: 24px;
     background: #fcfbff;
     box-shadow: 0 1px 2px rgba(46, 51, 91, 0.06);
+  }
+  .pane {
+    position: relative;
+    overflow: hidden;
+  }
+  .progress {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: transparent;
+  }
+  .progress i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #6d6fe0, #2e335b);
+    border-radius: 0 3px 3px 0;
+    transition: width 700ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 400ms ease;
+  }
+  .emp {
+    view-transition-name: employee-card;
+  }
+  /* Shimmer on empty fields while HR is working */
+  .window.pending .tile,
+  .window.pending .emp {
+    position: relative;
+    overflow: hidden;
+  }
+  .window.pending .tile::after,
+  .window.pending .emp::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.75) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+  .window.pending .tile:nth-child(2)::after { animation-delay: 0.15s; }
+  .window.pending .tile:nth-child(3)::after { animation-delay: 0.3s; }
+  .window.pending .tile:nth-child(4)::after { animation-delay: 0.45s; }
+  @keyframes shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  .list :global(li.src) {
+    animation: slide-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+      filter: blur(3px);
+    }
   }
   .pane-top {
     display: flex;
@@ -895,6 +950,9 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     span.textContent = text;
     if (cls) span.className = cls;
     el.append(span);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      span.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' });
+    }
   }
   function setText(name: string, text: string) {
     const el = slot(name);
@@ -924,14 +982,33 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
   }
 
   let busy = false;
+  const pane = win?.querySelector<HTMLElement>('.pane') ?? null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function progress(pct: number) {
+    const bar = slot('progress');
+    if (bar) bar.style.width = `${pct}%`;
+  }
+
+  // Fade the pane out, swap its content, fade it back in.
+  async function swap(update: () => void) {
+    if (!pane || reduce) return update();
+    await pane.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(6px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished;
+    update();
+    await pane.animate([{ opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished;
+  }
 
   async function file(name: string) {
     if (busy) return;
     busy = true;
     submit.disabled = true;
-    win?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    blank(name);
-    setStatus(`Opening a personnel file for ${name}`, 'working');
+    win?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    await swap(() => {
+      blank(name);
+      win?.classList.add('pending');
+      progress(6);
+      setStatus(`Opening a personnel file for ${name}`, 'working');
+    });
 
     try {
       const res = await fetch('/api/review', {
@@ -963,6 +1040,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
               setText('name', e.displayName);
               setText('initials', initials(e.displayName));
               setStatus(e.cached ? 'Already reviewed this cycle. Opening the file' : 'Reading 2026 news', 'working');
+              progress(e.cached ? 90 : 18);
               break;
             case 'source': {
               sources++;
@@ -979,27 +1057,39 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
               li.append(n, t, d);
               slot('achievements')?.append(li);
               setText('sources', `${sources} source${sources === 1 ? '' : 's'}`);
+              progress(Math.min(55, 18 + sources * 4));
               break;
             }
             case 'drafting':
               setStatus(sources ? 'Writing the review' : 'No verifiable 2026 record. Writing it on vibes', 'working');
+              progress(70);
               break;
             case 'compliance':
               setStatus('Compliance is checking every claim against its source', 'working');
+              progress(88);
               break;
             case 'refused':
             case 'error':
+              win?.classList.remove('pending');
+              progress(0);
               setStatus(e.message, 'err');
               return;
             case 'done':
+              win?.classList.remove('pending');
               setText('title', e.review.body.jobTitle);
+              progress(100);
               setStatus('Filed. Opening the review', 'working');
-              location.href = `/r/${e.review.slug}${e.review.requests > 1 ? '' : '?new'}`;
+              // Let the bar finish, then a cross-document view transition takes over.
+              setTimeout(() => {
+                location.href = `/r/${e.review.slug}${e.review.requests > 1 ? '' : '?new'}`;
+              }, reduce ? 0 : 450);
               return;
           }
         }
       }
     } catch {
+      win?.classList.remove('pending');
+      progress(0);
       setStatus('HR is having a moment. Please try again in a minute.', 'err');
     } finally {
       busy = false;

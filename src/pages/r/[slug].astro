@@ -36,6 +36,8 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
   path={`/r/${review.slug}`}
   ogImage={`/og/v3/${review.slug}.png`}
   markdownHref={`/r/${review.slug}.md`}
+  hero
+  band
   jsonLd={{
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -54,7 +56,7 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
   }}
 >
   <div class="wrap page">
-    <p class="crumbs no-print"><a href="/">Reviews</a> / <a href="/leaderboard">2026 cycle</a> / {review.displayName}</p>
+    <p class="crumbs on-band no-print"><a href="/">Reviews</a> / <a href="/leaderboard">2026 cycle</a> / {review.displayName}</p>
     <ReviewDocument review={review} animate={fresh} cached={!fresh} />
 
     <div class="actions no-print">
@@ -74,9 +76,13 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
     padding: 1.5rem 0 2rem;
   }
   .crumbs {
-    font-size: 0.85rem;
-    color: var(--text-3);
-    margin: 0 0 0.9rem;
+    font-size: 0.88rem;
+    margin: 0 0 1rem;
+  }
+  .crumbs a {
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.4);
+    text-underline-offset: 0.2em;
   }
   .actions {
     display: flex;

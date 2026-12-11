@@ -18,6 +18,8 @@ const top = ranked[0];
   description="Every company, tool and habit HR reviewed in 2026, stack-ranked by overall rating and how often its file was pulled."
   path="/leaderboard"
   current="leaderboard"
+  hero
+  band
   jsonLd={{
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -33,7 +35,7 @@ const top = ranked[0];
   }}
 >
   <div class="wrap page">
-    <header class="ph">
+    <header class="ph on-band">
       <p class="eyebrow">Calibration committee · 2026</p>
       <h1>The 2026 Stack Rank</h1>
       <p class="sub">
@@ -117,14 +119,19 @@ const top = ranked[0];
     gap: 1rem;
   }
   .ph h1 {
-    font-size: clamp(1.8rem, 4.5vw, 2.5rem);
-    font-weight: 800;
-    margin: 0.35rem 0 0.4rem;
+    font-size: clamp(2rem, 4.8vw, 3rem);
+    font-weight: 700;
+    color: #f5f4fd;
+    margin: 0.35rem 0 0.5rem;
   }
   .sub {
-    margin: 0;
-    color: var(--text-2);
+    margin: 0 0 0.5rem;
+    color: rgba(245, 244, 253, 0.9);
     max-width: 44rem;
+  }
+  .ph code {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
   }
   code {
     font-family: var(--mono);

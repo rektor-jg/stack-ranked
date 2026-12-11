@@ -197,6 +197,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .head {
+    view-transition-name: employee-card;
     display: flex;
     justify-content: space-between;
     gap: 1.5rem;
@@ -593,7 +594,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   /* Fresh reviews fill in section by section */
-  .animate > * {
+  .animate > *:not(.head) {
     animation: rise 380ms ease-out both;
   }
   .animate > *:nth-child(2) { animation-delay: 120ms; }

@@ -414,3 +414,50 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Photo band behind the top of sub-pages ---------------------------------- */
+
+.band {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 400px;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(38, 34, 110, 0.6) 0%, rgba(52, 46, 140, 0.4) 50%, rgba(245, 244, 253, 0) 86%, var(--bg) 100%),
+    url('/bg/hero-files-sm.webp') center 42% / cover no-repeat;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+}
+
+body.has-hero main > .page {
+  padding-top: calc(70px + 2rem);
+}
+
+.on-band,
+.on-band a {
+  color: #f5f4fd;
+}
+
+.on-band .eyebrow {
+  color: rgba(245, 244, 253, 0.8);
+}
+
+/* Smooth page changes; the employee card morphs into the review header ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 320ms;
+  }
+  ::view-transition-group(employee-card) {
+    animation-duration: 480ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}

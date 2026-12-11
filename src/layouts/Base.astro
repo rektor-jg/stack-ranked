@@ -11,9 +11,10 @@ interface Props {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   glow?: 'full' | 'soft';
   hero?: boolean;
+  band?: boolean;
 }
 
-const { title, description, path = '/', ogImage = '/og/v3/_home.png', markdownHref, current, jsonLd, hero = false } = Astro.props;
+const { title, description, path = '/', ogImage = '/og/v3/_home.png', markdownHref, current, jsonLd, hero = false, band = false } = Astro.props;
 const site = Astro.site ?? new URL(Astro.url.origin);
 const canonical = new URL(path, site).toString();
 const og = new URL(ogImage, site).toString();
@@ -47,6 +48,7 @@ const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
     {ld && <script type="application/ld+json" set:html={ld} />}
   </head>
   <body class:list={{ 'has-hero': hero }}>
+    {band && <div class="band" aria-hidden="true"></div>}
     <header class="appbar no-print">
       <div class="wrap">
         <a class="logo" href="/" aria-label="Stack Ranked home">
