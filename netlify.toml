@@ -11,4 +11,4 @@
     Cache-Control = "public, max-age=3600"
 
 [functions]
-  included_files = ["og-assets/*.woff", "node_modules/@resvg/resvg-wasm/index_bg.wasm"]
+  included_files = ["og-assets/*", "node_modules/@resvg/resvg-wasm/index_bg.wasm"]
