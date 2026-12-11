@@ -11,23 +11,23 @@ import { decisionLabel, initials } from '../../src/lib/ui';
 /** GET /og/{slug}.png → 1200×630 share card for a review. /og/_home.png → site card. */
 
 const C = {
-  bg: '#000000',
-  surface: '#0e0e11',
-  border: '#23232a',
-  text: '#ffffff',
-  text2: '#c9c9c9',
-  text3: '#8d8d96',
-  brand: '#ffffff',
-  star: '#fbbf24',
-  starOff: '#34343c',
+  bg: '#f5f4fd',
+  surface: '#ffffff',
+  border: '#e4e2f5',
+  text: '#2e335b',
+  text2: '#555a7e',
+  text3: '#7f83a2',
+  brand: '#2e335b',
+  star: '#f2a516',
+  starOff: '#d9d7ec',
 };
 
 const PILL: Record<string, [string, string]> = {
-  Promoted: ['#0f2a1a', '#5ee08a'],
-  'Performance Improvement Plan': ['#2e1214', '#ff7b7b'],
-  'Lateral Move': ['#2b220d', '#fbc04a'],
-  'Promoted to Legacy': ['#26162e', '#d8b4fe'],
-  Retained: ['#171a33', '#a9b8ff'],
+  Promoted: ['#e3f6ec', '#1f7a4d'],
+  'Performance Improvement Plan': ['#fdecee', '#c23a45'],
+  'Lateral Move': ['#fbf1dc', '#96650f'],
+  'Promoted to Legacy': ['#efe8fb', '#6a3fb5'],
+  Retained: ['#e9e8fb', '#3d44b0'],
 };
 
 function asset(rel: string): string {
@@ -38,20 +38,21 @@ function asset(rel: string): string {
   return join(process.cwd(), rel);
 }
 
-type Font = { name: string; data: Buffer; weight: 300 | 400 | 600; style: 'normal' };
+type Font = { name: string; data: Buffer; weight: 400 | 700; style: 'normal' };
+let heroDataUri = '';
 let setup: Promise<Font[]> | null = null;
 function init() {
   if (!setup) {
     setup = (async () => {
       await initWasm(await readFile(asset('node_modules/@resvg/resvg-wasm/index_bg.wasm')));
-      const [display, light, regular] = await Promise.all([
-        readFile(asset('og-assets/tasa-orbiter-latin-600-normal.woff')),
-        readFile(asset('og-assets/inter-latin-300-normal.woff')),
+      const [display, regular, hero] = await Promise.all([
+        readFile(asset('og-assets/manrope-latin-700-normal.woff')),
         readFile(asset('og-assets/inter-latin-400-normal.woff')),
+        readFile(asset('og-assets/hero.jpg')),
       ]);
+      heroDataUri = `data:image/jpeg;base64,${hero.toString('base64')}`;
       return [
-        { name: 'Display', data: display, weight: 600, style: 'normal' },
-        { name: 'Sans', data: light, weight: 300, style: 'normal' },
+        { name: 'Display', data: display, weight: 700, style: 'normal' },
         { name: 'Sans', data: regular, weight: 400, style: 'normal' },
       ];
     })();
@@ -70,11 +71,11 @@ function logo(): Node {
     { alignItems: 'center', gap: 12 },
     el(
       { width: 34, height: 34, borderRadius: 9, background: '#ffffff', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4 },
-      el({ width: 16, height: 4, borderRadius: 2, background: '#000' }, ''),
-      el({ width: 16, height: 4, borderRadius: 2, background: '#000' }, ''),
-      el({ width: 16, height: 4, borderRadius: 2, background: 'rgba(0,0,0,0.45)' }, ''),
+      el({ width: 16, height: 4, borderRadius: 2, background: '#2e335b' }, ''),
+      el({ width: 16, height: 4, borderRadius: 2, background: '#2e335b' }, ''),
+      el({ width: 16, height: 4, borderRadius: 2, background: 'rgba(46,51,91,0.45)' }, ''),
     ),
-    el({ fontFamily: 'Display', fontWeight: 600, fontSize: 26, color: C.text }, 'Stack Ranked'),
+    el({ fontFamily: 'Display', fontWeight: 700, fontSize: 28, color: '#ffffff' }, 'Stack Ranked'),
   );
 }
 
@@ -106,20 +107,30 @@ function pill(decision: string, size = 26): Node {
 }
 
 function frame(inner: Node[]): Node {
-  return el(
-    { width: 1200, height: 630, backgroundColor: C.bg, backgroundImage: 'radial-gradient(70% 80% at 50% -10%, rgba(124,58,237,0.95) 0%, rgba(91,33,182,0.6) 35%, rgba(0,0,0,0) 75%)', padding: '36px 56px 44px', boxSizing: 'border-box', flexDirection: 'column', gap: 26 },
-    el({ justifyContent: 'space-between', alignItems: 'center', background: 'rgba(70,30,140,0.45)', border: '1px solid rgba(190,160,255,0.18)', borderRadius: 18, padding: '12px 22px' }, logo(), el({ fontFamily: 'Sans', fontWeight: 300, fontSize: 22, color: 'rgba(255,255,255,0.8)' }, 'Review cycle 2026')),
-    el(
-      { flexGrow: 1, flexDirection: 'column', background: '#0b0b0e', border: '2px solid rgba(167,139,250,0.5)', borderRadius: 24, padding: '36px 46px', boxShadow: '0 0 60px rgba(124,58,237,0.45)' },
-      ...inner,
-    ),
-  );
+  return {
+    type: 'div',
+    props: {
+      style: { display: 'flex', position: 'relative', width: 1200, height: 630, overflow: 'hidden' },
+      children: [
+        { type: 'img', props: { src: heroDataUri, width: 1200, height: 675, style: { position: 'absolute', top: -20, left: 0, width: 1200, height: 675 } } },
+        el({ position: 'absolute', top: 0, left: 0, width: 1200, height: 630, backgroundImage: 'linear-gradient(180deg, rgba(38,34,110,0.55) 0%, rgba(52,46,140,0.35) 100%)' }, ''),
+        el(
+          { position: 'absolute', top: 0, left: 0, width: 1200, height: 630, padding: '34px 56px 44px', boxSizing: 'border-box', flexDirection: 'column', gap: 24 },
+          el({ justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.3)', paddingBottom: 18 }, logo(), el({ fontFamily: 'Sans', fontSize: 22, color: 'rgba(255,255,255,0.9)', letterSpacing: 1 }, 'Review cycle 2026')),
+          el(
+            { flexGrow: 1, flexDirection: 'column', background: 'rgba(255,255,255,0.92)', border: '2px solid rgba(255,255,255,0.9)', borderRadius: 30, padding: '34px 44px', boxShadow: '0 30px 60px rgba(20,16,70,0.35)' },
+            ...inner,
+          ),
+        ),
+      ],
+    },
+  };
 }
 
 function sample(name: string, decision: string): Node {
   return el(
     { alignItems: 'center', gap: 12, marginRight: 18 },
-    el({ fontFamily: 'Display', fontWeight: 600, fontSize: 24, color: C.text }, name),
+    el({ fontFamily: 'Display', fontWeight: 700, fontSize: 24, color: C.text }, name),
     pill(decision, 18),
   );
 }
@@ -128,9 +139,9 @@ function homeCard(): Node {
   return frame([
     el({ fontFamily: 'Sans', fontWeight: 400, fontSize: 18, letterSpacing: 2, color: C.text3 }, '2026 PERFORMANCE REVIEWS'),
     el(
-      { marginTop: 14, fontFamily: 'Display', fontWeight: 600, fontSize: 80, lineHeight: 1.02, letterSpacing: -3, color: '#cfcfd2', flexWrap: 'wrap' },
+      { marginTop: 14, fontFamily: 'Display', fontWeight: 700, fontSize: 80, lineHeight: 1.02, letterSpacing: -2, color: C.text, flexWrap: 'wrap' },
       'What if ',
-      el({ color: '#ffffff', marginLeft: 18, marginRight: 18 }, 'Netlify'),
+      el({ color: '#4a4fc4', marginLeft: 18, marginRight: 18 }, 'Netlify'),
       'were your employee?',
     ),
     el(
@@ -149,6 +160,7 @@ function homeCard(): Node {
 export default async (req: Request, context: Context) => {
   const file = (context.params?.['0'] ?? new URL(req.url).pathname.split('/').pop() ?? '').toString();
   const slug = file.replace(/\.png$/i, '').toLowerCase().slice(0, 60);
+  const fonts = await init(); // also loads the background photo used by frame()
 
   let node: Node;
   let maxAge = 86400;
@@ -166,13 +178,13 @@ export default async (req: Request, context: Context) => {
       el(
         { marginTop: 22, alignItems: 'center', gap: 28 },
         el(
-          { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', background: '#1d1d24', border: '2px solid #34343d', color: C.text, fontFamily: 'Display', fontWeight: 600, fontSize: 42, flexShrink: 0 },
+          { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', background: '#e9e8fb', color: C.text, fontFamily: 'Display', fontWeight: 700, fontSize: 42, flexShrink: 0 },
           initials(name),
         ),
         el(
           { flexDirection: 'column', flexGrow: 1, flexShrink: 1 },
-          el({ fontFamily: 'Display', fontWeight: 600, fontSize: nameSize, letterSpacing: -2, color: C.text, lineHeight: 1.05 }, name),
-          el({ marginTop: 10, fontFamily: 'Display', fontWeight: 600, fontSize: 28, color: C.text2, lineHeight: 1.25 }, title),
+          el({ fontFamily: 'Display', fontWeight: 700, fontSize: nameSize, letterSpacing: -2, color: C.text, lineHeight: 1.05 }, name),
+          el({ marginTop: 10, fontFamily: 'Display', fontWeight: 700, fontSize: 28, color: C.text2, lineHeight: 1.25 }, title),
           el({ marginTop: 10, fontFamily: 'Sans', fontSize: 22, color: C.text3 }, `Reports to ${b.manager.length > 48 ? b.manager.slice(0, 46) + '…' : b.manager}`),
         ),
       ),
@@ -181,7 +193,7 @@ export default async (req: Request, context: Context) => {
         el(
           { alignItems: 'center', gap: 18 },
           stars(b.rating),
-          el({ fontFamily: 'Display', fontWeight: 600, fontSize: 28, color: C.text }, RATING_LABELS[b.rating]),
+          el({ fontFamily: 'Display', fontWeight: 700, fontSize: 28, color: C.text }, RATING_LABELS[b.rating]),
         ),
         pill(b.decision),
       ),
@@ -189,7 +201,6 @@ export default async (req: Request, context: Context) => {
     maxAge = 31536000;
   }
 
-  const fonts = await init();
   const svg = await satori(node as any, { width: 1200, height: 630, fonts });
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
   return new Response(png as unknown as BodyInit, {

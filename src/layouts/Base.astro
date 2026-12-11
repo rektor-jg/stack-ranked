@@ -10,9 +10,10 @@ interface Props {
   current?: 'home' | 'leaderboard' | 'built';
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   glow?: 'full' | 'soft';
+  hero?: boolean;
 }
 
-const { title, description, path = '/', ogImage = '/og/_home.png', markdownHref, current, jsonLd, glow = 'soft' } = Astro.props;
+const { title, description, path = '/', ogImage = '/og/v3/_home.png', markdownHref, current, jsonLd, hero = false } = Astro.props;
 const site = Astro.site ?? new URL(Astro.url.origin);
 const canonical = new URL(path, site).toString();
 const og = new URL(ogImage, site).toString();
@@ -31,7 +32,7 @@ const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#f5f4fd" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -45,8 +46,7 @@ const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     {ld && <script type="application/ld+json" set:html={ld} />}
   </head>
-  <body>
-    <div class:list={['glow', { soft: glow === 'soft' }]} aria-hidden="true"></div>
+  <body class:list={{ 'has-hero': hero }}>
     <header class="appbar no-print">
       <div class="wrap">
         <a class="logo" href="/" aria-label="Stack Ranked home">
@@ -59,7 +59,7 @@ const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
           <a href="/built" aria-current={current === 'built' ? 'page' : undefined}>How it works</a>
         </nav>
         <div class="appbar-right">
-          <span class="cycle">Review cycle 2026 · <b>Open</b></span>
+          <a class="btn soft" href="/#intake">Start a review</a>
         </div>
       </div>
     </header>
@@ -78,5 +78,15 @@ const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
         </p>
       </div>
     </footer>
+    {hero && (
+      <script is:inline>
+        (() => {
+          const bar = document.querySelector('.appbar');
+          const onScroll = () => bar && bar.classList.toggle('scrolled', window.scrollY > 40);
+          onScroll();
+          window.addEventListener('scroll', onScroll, { passive: true });
+        })();
+      </script>
+    )}
   </body>
 </html>

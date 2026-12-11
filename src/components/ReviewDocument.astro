@@ -367,7 +367,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .seg.on {
-    background: #a78bfa;
+    background: var(--text);
   }
 
   .seg.on.low {
@@ -410,9 +410,9 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
     height: 1.25rem;
     padding: 0 0.25rem;
     margin-left: 0.3rem;
-    border-radius: 6px;
-    background: #24242b;
-    color: var(--text-2);
+    border-radius: 7px;
+    background: var(--brand-soft);
+    color: var(--text);
     font-size: 0.7rem;
     font-weight: 700;
     vertical-align: 0.1em;
