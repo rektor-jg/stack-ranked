@@ -46,7 +46,7 @@ if (example) for (const a of example.body.achievements) for (const id of a.sourc
   ]}
 >
   <section class="wrap narrow intro">
-    <h1>What if <span class="rot" data-words={JSON.stringify(rotating)}>Netlify</span> were your employee?</h1>
+    <h1>What if <span class="rot" data-words={JSON.stringify(rotating)}>Netlify</span><br /> were your employee?</h1>
     <p class="lede">Type a company, a tool or a habit. HR fills in its 2026 performance review from real news, with sources.</p>
   </section>
 
@@ -207,6 +207,10 @@ if (example) for (const a of example.body.achievements) for (const id of a.sourc
   }
   .rot {
     box-shadow: inset 0 -0.14em 0 var(--accent);
+    white-space: nowrap;
+  }
+  h1 {
+    min-height: 2.2em;
   }
   .lede {
     font-size: 1.15rem;
