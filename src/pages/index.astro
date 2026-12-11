@@ -361,6 +361,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
 
   /* App window in a frosted frame --------------------------------------------- */
   .window {
+    scroll-margin-top: 90px;
     display: grid;
     grid-template-columns: 210px 1fr;
     max-width: 1220px;
@@ -458,6 +459,11 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
   }
   .emp {
     view-transition-name: employee-card;
+  }
+  /* While a review is being filed the window stays flat and still */
+  .window.locked {
+    animation: none !important;
+    transform: none !important;
   }
   /* Shimmer on empty fields while HR is working */
   .window.pending .tile,
@@ -995,14 +1001,22 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     if (!pane || reduce) return update();
     await pane.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(6px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished;
     update();
-    await pane.animate([{ opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished;
+    await pane.animate([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished;
   }
 
   async function file(name: string) {
     if (busy) return;
     busy = true;
     submit.disabled = true;
-    win?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    win?.classList.add('locked');
+    // Keep the window's size while it empties and refills, so the page doesn't jump.
+    if (pane) pane.style.minHeight = `${pane.offsetHeight}px`;
+    // Bring the top of the window just below the fixed nav.
+    if (win) {
+      const navH = document.querySelector<HTMLElement>('.appbar')?.offsetHeight ?? 70;
+      const top = win.getBoundingClientRect().top + window.scrollY - navH - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+    }
     await swap(() => {
       blank(name);
       win?.classList.add('pending');
@@ -1070,6 +1084,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
               break;
             case 'refused':
             case 'error':
+              if (pane) pane.style.minHeight = '';
               win?.classList.remove('pending');
               progress(0);
               setStatus(e.message, 'err');
@@ -1088,6 +1103,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
         }
       }
     } catch {
+      if (pane) pane.style.minHeight = '';
       win?.classList.remove('pending');
       progress(0);
       setStatus('HR is having a moment. Please try again in a minute.', 'err');
