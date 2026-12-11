@@ -9,9 +9,10 @@ interface Props {
   markdownHref?: string;
   current?: 'home' | 'leaderboard' | 'built';
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  glow?: 'full' | 'soft';
 }
 
-const { title, description, path = '/', ogImage = '/og/_home.png', markdownHref, current, jsonLd } = Astro.props;
+const { title, description, path = '/', ogImage = '/og/_home.png', markdownHref, current, jsonLd, glow = 'soft' } = Astro.props;
 const site = Astro.site ?? new URL(Astro.url.origin);
 const canonical = new URL(path, site).toString();
 const og = new URL(ogImage, site).toString();
@@ -30,7 +31,7 @@ const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
-    <meta name="theme-color" content="#f7f6f4" />
+    <meta name="theme-color" content="#000000" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -45,6 +46,7 @@ const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
     {ld && <script type="application/ld+json" set:html={ld} />}
   </head>
   <body>
+    <div class:list={['glow', { soft: glow === 'soft' }]} aria-hidden="true"></div>
     <header class="appbar no-print">
       <div class="wrap">
         <a class="logo" href="/" aria-label="Stack Ranked home">

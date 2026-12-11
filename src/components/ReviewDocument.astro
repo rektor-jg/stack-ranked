@@ -229,16 +229,15 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   h1 {
-    font-size: clamp(1.6rem, 4vw, 2.2rem);
-    line-height: 1.15;
-    margin: 0.15rem 0 0.2rem;
-    font-weight: 750;
+    font-size: clamp(1.8rem, 4.4vw, 2.6rem);
+    line-height: 1.1;
+    margin: 0.15rem 0 0.25rem;
   }
 
   .title {
     margin: 0;
     font-size: 1.05rem;
-    font-weight: 550;
+    font-weight: 400;
     color: var(--text-2);
   }
 
@@ -290,7 +289,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
     padding: 0.8rem 1rem;
     border-radius: var(--radius);
     background: var(--amber-soft);
-    color: #7a3e06;
+    color: var(--amber);
     font-size: 0.92rem;
   }
 
@@ -312,8 +311,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .sec h2 {
-    font-size: 1rem;
-    font-weight: 700;
+    font-size: 1.1rem;
     margin: 0 0 0.85rem;
   }
 
@@ -351,8 +349,9 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .comp-name {
-    font-weight: 600;
+    font-weight: 500;
     font-size: 0.92rem;
+    color: var(--text);
   }
 
   .bar {
@@ -368,7 +367,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .seg.on {
-    background: var(--brand);
+    background: #a78bfa;
   }
 
   .seg.on.low {
@@ -411,9 +410,9 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
     height: 1.25rem;
     padding: 0 0.25rem;
     margin-left: 0.3rem;
-    border-radius: 4px;
-    background: var(--brand-soft);
-    color: var(--brand-ink);
+    border-radius: 6px;
+    background: #24242b;
+    color: var(--text-2);
     font-size: 0.7rem;
     font-weight: 700;
     vertical-align: 0.1em;
