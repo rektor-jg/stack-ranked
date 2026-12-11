@@ -1,7 +1,8 @@
 ---
 import type { Review } from '../lib/types';
 import { RATING_LABELS } from '../lib/types';
-import { decisionClass, decisionLabel, hue, initials, starString } from '../lib/ui';
+import { cleanTitle, decisionClass, decisionLabel, starString, TYPE_LABELS } from '../lib/ui';
+import Monogram from './Monogram.astro';
 
 interface Props {
   review: Review;
@@ -33,13 +34,13 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   <!-- Employee header -->
   <section class="card head">
     <div class="who">
-      <span class="avatar big" style={`--hue:${hue(review.slug)}`} aria-hidden="true">{initials(review.displayName)}</span>
+      <Monogram name={review.displayName} slug={review.slug} type={review.subjectType} size="lg" />
       <div class="who-text">
         <p class="eyebrow">2026 Annual Performance Review</p>
         <h1 id="emp-name">{review.displayName}</h1>
         <p class="title">{body.jobTitle}</p>
         <p class="meta">
-          {body.department} · Reports to {body.manager} · <span class="mono">{review.employeeId}</span>
+          {TYPE_LABELS[review.subjectType] ?? 'Subject'} · {body.department} · Reports to {body.manager} · <span class="mono">{review.employeeId}</span>
         </p>
       </div>
     </div>
@@ -131,7 +132,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
       <section class="card sec" aria-labelledby="h-mgr">
         <h2 id="h-mgr">Manager feedback</h2>
         <div class="mgr">
-          <span class="avatar sm" style={`--hue:${hue(body.manager)}`} aria-hidden="true">{initials(body.manager)}</span>
+          <Monogram name={body.manager} slug={body.manager.toLowerCase()} size="sm" />
           <div>
             <p class="mgr-name">{body.manager}</p>
             <p class="mgr-role">Direct manager</p>
@@ -175,7 +176,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
       <ol>
         {footnotes.map(({ n, source }) => (
           <li id={`src-${n}`} value={n}>
-            <a href={source.url} rel="noopener nofollow" target="_blank">{source.title}</a>
+            <a href={source.url} rel="noopener nofollow" target="_blank">{cleanTitle(source.title)}</a>
             <span class="domain">{source.domain}</span>
           </li>
         ))}
@@ -213,17 +214,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
     flex: 1 1 420px;
   }
 
-  .avatar.big {
-    width: 64px;
-    height: 64px;
-    font-size: 1.3rem;
-  }
 
-  .avatar.sm {
-    width: 34px;
-    height: 34px;
-    font-size: 0.78rem;
-  }
 
   .who-text {
     min-width: 0;
@@ -641,10 +632,10 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
       flex-direction: column;
       gap: 0.75rem;
     }
-    .avatar.big {
-      width: 48px;
-      height: 48px;
-      font-size: 1rem;
+    .who :global(.mono-lg) {
+      width: 52px;
+      height: 52px;
+      font-size: 1.05rem;
     }
     .outcome {
       justify-items: start;

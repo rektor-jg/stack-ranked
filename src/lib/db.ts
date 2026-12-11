@@ -22,7 +22,7 @@ export function dailyCreditBudget(now = new Date()): number {
 }
 
 /** Hard ceiling on public AI spend from Dec 11 on (earlier rows were setup and testing). */
-export const TOTAL_CREDIT_BUDGET = Number(process.env.STACK_RANKED_TOTAL_CREDITS || 35);
+export const TOTAL_CREDIT_BUDGET = Number(process.env.STACK_RANKED_TOTAL_CREDITS || 20);
 
 
 interface ReviewRow {
@@ -120,6 +120,7 @@ export async function recordSpend(credits: number, newReview: boolean): Promise<
 export interface RankedRow {
   rank: number;
   slug: string;
+  subject_type: string;
   display_name: string;
   rating: number;
   decision: string;
@@ -131,7 +132,7 @@ export interface RankedRow {
 export async function stackRank(limit = 50): Promise<RankedRow[]> {
   return db().sql<RankedRow>`
     SELECT RANK() OVER (ORDER BY rating DESC, requests DESC) AS rank,
-           slug, display_name, rating, decision, requests,
+           slug, subject_type, display_name, rating, decision, requests,
            payload->'body'->>'jobTitle' AS job_title
     FROM reviews
     ORDER BY rank, created_at ASC
@@ -140,7 +141,7 @@ export async function stackRank(limit = 50): Promise<RankedRow[]> {
 
 export async function onPip(limit = 10): Promise<RankedRow[]> {
   return db().sql<RankedRow>`
-    SELECT 0 AS rank, slug, display_name, rating, decision, requests,
+    SELECT 0 AS rank, slug, subject_type, display_name, rating, decision, requests,
            payload->'body'->>'jobTitle' AS job_title
     FROM reviews WHERE decision = 'Performance Improvement Plan'
     ORDER BY requests DESC, created_at DESC LIMIT ${limit}`;
@@ -148,7 +149,7 @@ export async function onPip(limit = 10): Promise<RankedRow[]> {
 
 export async function recentReviews(limit = 8): Promise<RankedRow[]> {
   return db().sql<RankedRow>`
-    SELECT 0 AS rank, slug, display_name, rating, decision, requests,
+    SELECT 0 AS rank, slug, subject_type, display_name, rating, decision, requests,
            payload->'body'->>'jobTitle' AS job_title
     FROM reviews ORDER BY created_at DESC LIMIT ${limit}`;
 }

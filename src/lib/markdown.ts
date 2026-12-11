@@ -1,5 +1,6 @@
 import type { Review } from './types';
 import { RATING_LABELS } from './types';
+import { cleanTitle } from './ui';
 
 const SITE = process.env.URL || 'https://stack-ranked.netlify.app';
 
@@ -77,7 +78,7 @@ export function reviewToMarkdown(review: Review): string {
     lines.push('## Sources', '');
     for (const [id, n] of order) {
       const s = byId.get(id);
-      if (s) lines.push(`${n}. [${s.title}](${s.url})`);
+      if (s) lines.push(`${n}. [${cleanTitle(s.title)}](${s.url})`);
     }
     lines.push('');
   }

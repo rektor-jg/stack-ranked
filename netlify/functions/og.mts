@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { findReview } from '../../src/lib/db';
 import { RATING_LABELS } from '../../src/lib/types';
-import { decisionLabel, initials } from '../../src/lib/ui';
+import { decisionLabel, hue, initials, TYPE_ICONS } from '../../src/lib/ui';
 
 /** GET /og/{slug}.png → 1200×630 share card for a review. /og/_home.png → site card. */
 
@@ -127,6 +127,35 @@ function frame(inner: Node[]): Node {
   };
 }
 
+function monogram(name: string, slug: string, type: string): Node {
+  const h = hue(slug);
+  const icon = TYPE_ICONS[type];
+  const badge: Node | null = icon
+    ? el(
+        { position: 'absolute', right: -6, bottom: -6, width: 48, height: 48, borderRadius: 24, background: '#ffffff', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(46,51,91,0.2)', color: `hsl(${h}, 40%, 32%)` },
+        {
+          type: 'svg',
+          props: {
+            width: 28,
+            height: 28,
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: `hsl(${h}, 40%, 32%)`,
+            strokeWidth: 1.8,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+            children: { type: 'path', props: { d: icon } },
+          },
+        },
+      )
+    : null;
+  return el(
+    { position: 'relative', width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', background: `hsl(${h}, 78%, 91%)`, color: `hsl(${h}, 42%, 28%)`, fontFamily: 'Display', fontWeight: 700, fontSize: 42, flexShrink: 0 },
+    initials(name),
+    ...(badge ? [badge] : []),
+  );
+}
+
 function sample(name: string, decision: string): Node {
   return el(
     { alignItems: 'center', gap: 12, marginRight: 18 },
@@ -178,10 +207,7 @@ export default async (req: Request, context: Context) => {
       el({ fontFamily: 'Sans', fontWeight: 400, fontSize: 18, letterSpacing: 2, color: C.text3 }, '2026 ANNUAL PERFORMANCE REVIEW'),
       el(
         { marginTop: 22, alignItems: 'center', gap: 28 },
-        el(
-          { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center', background: '#e9e8fb', color: C.text, fontFamily: 'Display', fontWeight: 700, fontSize: 42, flexShrink: 0 },
-          initials(name),
-        ),
+        monogram(name, review.slug, review.subjectType),
         el(
           { flexDirection: 'column', flexGrow: 1, flexShrink: 1 },
           el({ fontFamily: 'Display', fontWeight: 700, fontSize: nameSize, letterSpacing: -2, color: C.text, lineHeight: 1.05 }, name),

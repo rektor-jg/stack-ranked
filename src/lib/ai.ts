@@ -4,6 +4,7 @@
  * so there are no provider accounts or API keys in this project.
  */
 import { DECISIONS, SUBJECT_TYPES } from './types';
+import { cleanTitle } from './ui';
 import type { Achievement, Decision, Fact, ReviewBody, Source, SubjectType } from './types';
 
 export const MODELS = {
@@ -227,7 +228,7 @@ export async function research(
     .map((u, i) => ({
       id: i + 1,
       url: u.url,
-      title: (u.title || domainOf(u.url)).slice(0, 140),
+      title: cleanTitle(u.title || domainOf(u.url)),
       domain: domainOf(u.url),
     }))
     .filter((s) => safe(s.url));
@@ -293,7 +294,7 @@ export async function writeReview(
       `- Competencies are exactly: ${COMPETENCIES.join(', ')}.`,
       `- Decision is one of: ${DECISIONS.join(', ')}. Ratings 4-5 usually mean Promoted; 3 Retained or Lateral Move; 1-2 Performance Improvement Plan; things fading out may get Promoted to Legacy.`,
       '- Use the whole rating scale and be decisive. Calibrate across all subjects: roughly a third end up on a Performance Improvement Plan (things people complain about, broke trust, had a rough year, or simply waste everyone\'s time), a third Retained or Lateral Move, a third Promoted. Do not default to 3 or Retained.',
-      '- jobTitle is specific and funny: an invented role that exposes what the subject really does (e.g. "Head of Unscheduled Weekend Work", "Chief Interruption Officer"). Never use "Senior Principal", never put the subject type in parentheses, never just restate the subject\'s name.',
+      '- jobTitle is specific and funny: an invented role that exposes what the subject really does, written fresh for this subject. Vary the format (Head of…, Director of…, VP of…, Lead…, Associate…, Intern…, Chief…). Never use the words "Senior Principal" or "Unscheduled", never put the subject type in parentheses, never just restate the subject\'s name.',
       '- department and manager are jokes too (e.g. manager "Your calendar", "The Internet", "Whoever replied last").',
       '- managerComment is real prose, 3 to 5 sentences. Never a placeholder.',
       vibes

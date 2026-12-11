@@ -34,7 +34,7 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
   title={title}
   description={description}
   path={`/r/${review.slug}`}
-  ogImage={`/og/v3/${review.slug}.png`}
+  ogImage={`/og/v4/${review.slug}.png`}
   markdownHref={`/r/${review.slug}.md`}
   hero
   band
@@ -47,7 +47,7 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
     genre: 'Satire',
     about: { '@type': 'Thing', name: review.displayName },
     datePublished: review.createdAt,
-    image: `https://stack-ranked.netlify.app/og/v3/${review.slug}.png`,
+    image: `https://stack-ranked.netlify.app/og/v4/${review.slug}.png`,
     url: `https://stack-ranked.netlify.app/r/${review.slug}`,
     author: { '@type': 'Organization', name: 'Stack Ranked' },
     publisher: { '@type': 'Organization', name: 'Stack Ranked' },

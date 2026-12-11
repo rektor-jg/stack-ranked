@@ -1,0 +1,24 @@
+---
+import { hue, initials, TYPE_ICONS, TYPE_LABELS } from '../lib/ui';
+
+interface Props {
+  name: string;
+  slug: string;
+  type?: string | null;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  slot?: string;
+}
+
+const { name, slug, type = null, size = 'md', slot } = Astro.props;
+const icon = type ? TYPE_ICONS[type] : null;
+const label = type ? TYPE_LABELS[type] : null;
+---
+
+<span class:list={['avatar', 'mono-' + size]} style={`--hue:${hue(slug)}`} data-slot={slot} aria-hidden="true">
+  <span class="mono-initials" data-slot={slot ? `${slot}-text` : undefined}>{initials(name)}</span>
+  {icon && (
+    <span class="type-badge" title={label ?? undefined}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={icon} /></svg>
+    </span>
+  )}
+</span>

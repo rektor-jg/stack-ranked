@@ -3,7 +3,8 @@ import Base from '../layouts/Base.astro';
 import { findReview, recentReviews, stackRank, stats } from '../lib/db';
 import type { Review } from '../lib/types';
 import { RATING_LABELS } from '../lib/types';
-import { decisionClass, decisionLabel, initials, starString } from '../lib/ui';
+import { decisionClass, decisionLabel, hue, initials, starString } from '../lib/ui';
+import Monogram from '../components/Monogram.astro';
 import { MODELS } from '../lib/ai';
 
 export const prerender = false;
@@ -67,7 +68,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     <div class="proof">
       {recent.length > 0 && (
         <span class="faces" aria-hidden="true">
-          {recent.slice(0, 3).map((r) => <span class="face">{initials(r.display_name)}</span>)}
+          {recent.slice(0, 3).map((r) => <span class="face" style={`--hue:${hue(r.slug)}`}>{initials(r.display_name)}</span>)}
         </span>
       )}
       <span>{counts ? `${counts.reviews} companies, tools and habits already under review` : 'HR is ready for its first review'}</span>
@@ -104,7 +105,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
           </div>
 
           <div class="emp">
-            <span class="avatar" data-slot="initials">{initials(example.displayName)}</span>
+            <Monogram name={example.displayName} slug={example.slug} type={example.subjectType} slot="initials" />
             <div class="emp-text">
               <p class="emp-name" data-slot="name">{example.displayName}</p>
               <p class="emp-title" data-slot="title">{example.body.jobTitle}</p>
@@ -214,7 +215,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
         <a class="btn" href="#intake" data-focus>Start a review</a>
       </div>
       <a class="cta-shot" href={`/r/${pipFile}`} aria-label="A filed review">
-        <img src={`/og/v3/${pipFile}.png`} alt="A filed performance review with a PIP decision" width="1200" height="630" loading="lazy" decoding="async" />
+        <img src={`/og/v4/${pipFile}.png`} alt="A filed performance review with a PIP decision" width="1200" height="630" loading="lazy" decoding="async" />
       </a>
     </div>
   </section>
@@ -331,8 +332,8 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     place-items: center;
     font: 700 0.62rem var(--display);
     letter-spacing: 0;
-    color: var(--text);
-    background: #ecebfc;
+    color: hsl(var(--hue, 245) 42% 28%);
+    background: hsl(var(--hue, 245) 78% 91%);
     border: 2px solid rgba(255, 255, 255, 0.9);
   }
   .face:first-child {
@@ -542,7 +543,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     background: linear-gradient(135deg, #eceafd, #dcdaf8);
   }
   .emp .avatar {
-    background: #fff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
   }
   .emp-text {
     flex: 1;
@@ -929,7 +930,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
 
 <script>
   import type { ReviewEvent } from '../lib/types';
-  import { initials } from '../lib/ui';
+  import { cleanTitle, hue, initials } from '../lib/ui';
 
   const form = document.getElementById('intake') as HTMLFormElement;
   const input = document.getElementById('q') as HTMLInputElement;
@@ -965,10 +966,19 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     if (el) el.textContent = text;
   }
 
+  function setMonogram(name: string, key: string) {
+    const mono = slot('initials');
+    if (!mono) return;
+    mono.style.setProperty('--hue', String(hue(key)));
+    const text = slot('initials-text');
+    if (text) text.textContent = initials(name);
+    mono.querySelector('.type-badge')?.remove();
+  }
+
   // Turn the example window into a blank file for the new subject.
   function blank(name: string) {
     setText('name', name);
-    setText('initials', initials(name));
+    setMonogram(name, name.toLowerCase());
     setText('title', 'Job title pending');
     setText('id', 'SR-2026-······');
     const dec = slot('decision');
@@ -1052,7 +1062,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
           switch (e.stage) {
             case 'opened':
               setText('name', e.displayName);
-              setText('initials', initials(e.displayName));
+              setMonogram(e.displayName, e.slug);
               setStatus(e.cached ? 'Already reviewed this cycle. Opening the file' : 'Reading 2026 news', 'working');
               progress(e.cached ? 90 : 18);
               break;
@@ -1064,7 +1074,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
               n.className = 'n';
               n.textContent = String(sources);
               const t = document.createElement('span');
-              t.textContent = e.source.title;
+              t.textContent = cleanTitle(e.source.title);
               const d = document.createElement('span');
               d.className = 'd';
               d.textContent = e.source.domain;
