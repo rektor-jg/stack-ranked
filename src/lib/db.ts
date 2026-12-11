@@ -22,7 +22,7 @@ export function dailyCreditBudget(now = new Date()): number {
 }
 
 /** Hard ceiling on public AI spend from Dec 11 on (earlier rows were setup and testing). */
-export const TOTAL_CREDIT_BUDGET = Number(process.env.STACK_RANKED_TOTAL_CREDITS || 60);
+export const TOTAL_CREDIT_BUDGET = Number(process.env.STACK_RANKED_TOTAL_CREDITS || 50);
 
 
 interface ReviewRow {

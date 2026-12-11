@@ -158,7 +158,8 @@ function homeCard(): Node {
 }
 
 export default async (req: Request, context: Context) => {
-  const file = (context.params?.['0'] ?? new URL(req.url).pathname.split('/').pop() ?? '').toString();
+  // /og/v3/{slug}.png (the version segment only busts the CDN cache) → last segment is the slug.
+  const file = decodeURIComponent(new URL(req.url).pathname.split('/').pop() ?? '');
   const slug = file.replace(/\.png$/i, '').toLowerCase().slice(0, 60);
   const fonts = await init(); // also loads the background photo used by frame()
 
