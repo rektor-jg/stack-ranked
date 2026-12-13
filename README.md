@@ -2,7 +2,7 @@
 
 ![Stack Ranked: type a company, a tool or a habit and HR files its 2026 performance review](docs/screens/cover.jpg)
 
-**Video:** [40-second walkthrough](docs/video/stack-ranked-demo.mp4) · [20-second vertical cut](docs/video/stack-ranked-viral.mp4)
+**Video:** [37-second walkthrough](docs/video/stack-ranked-demo.mp4) · [20-second vertical cut](docs/video/stack-ranked-viral.mp4)
 
 **What if Netlify were your employee?** Type any company, tool or habit and Stack Ranked treats it like one: a deadpan HR system files its 2026 annual performance review in seconds: competency scores, key achievements built only from real, cited 2026 events, areas for development, and a decision. Promoted, or PIP.
 
