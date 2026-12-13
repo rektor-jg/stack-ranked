@@ -40,17 +40,19 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
         <h1 id="emp-name">{review.displayName}</h1>
         <p class="title">{body.jobTitle}</p>
         <p class="meta">
-          {TYPE_LABELS[review.subjectType] ?? 'Subject'} · {body.department} · Reports to {body.manager} · <span class="mono">{review.employeeId}</span>
+          {TYPE_LABELS[review.subjectType] ?? 'Subject'} · {body.department} · Reports to {body.manager} · Filed {filedOn} · <span class="mono">{review.employeeId}</span>
         </p>
       </div>
     </div>
-    <div class="outcome">
-      <span class:list={['pill', 'big', decisionClass(body.decision)]}>{decisionLabel(body.decision)}</span>
-      <div class="overall">
-        <span class="stars" aria-label={`${body.rating} out of 5 stars`}>{stars.on}<span class="off">{stars.off}</span></span>
-        <span class="overall-label">{RATING_LABELS[body.rating]}</span>
+    <div class="verdict">
+      <div class="score">
+        <span class:list={['pill', 'big', decisionClass(body.decision)]}>{decisionLabel(body.decision)}</span>
+        <div class="overall">
+          <span class="stars" aria-label={`${body.rating} out of 5 stars`}>{stars.on}<span class="off">{stars.off}</span></span>
+          <span class="overall-label">{RATING_LABELS[body.rating]}</span>
+        </div>
       </div>
-      <p class="filed">Review completed {filedOn}</p>
+      <p class="verdict-note">{body.decisionNote}</p>
     </div>
   </section>
 
@@ -141,11 +143,9 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
         <blockquote class="quote">{body.managerComment}</blockquote>
       </section>
 
-      <!-- Decision -->
+      <!-- Sign-off -->
       <section class="card sec" aria-labelledby="h-dec">
-        <h2 id="h-dec">Outcome</h2>
-        <p class="dec-line"><span class:list={['pill', decisionClass(body.decision)]}>{decisionLabel(body.decision)}</span></p>
-        <p class="dec-note">{body.decisionNote}</p>
+        <h2 id="h-dec">Sign-off</h2>
         <dl class="kv">
           <div><dt>Employee comments</dt><dd>Declined to comment</dd></div>
           <div><dt>Approved by</dt><dd>J. Mountain, accountable human</dd></div>
@@ -193,25 +193,25 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
 
 <style>
   .review {
+    --read: #2d2a26;
     display: grid;
-    gap: 1rem;
+    gap: 1.25rem;
+    font-size: 1rem;
+    color: var(--read);
   }
 
   .head {
     view-transition-name: employee-card;
-    display: flex;
-    justify-content: space-between;
-    gap: 1.5rem;
-    padding: 1.5rem;
-    flex-wrap: wrap;
+    display: grid;
+    gap: 1.4rem;
+    padding: 1.75rem 1.9rem 1.6rem;
   }
 
   .who {
     display: flex;
-    gap: 1.1rem;
+    gap: 1.2rem;
     align-items: flex-start;
     min-width: 0;
-    flex: 1 1 420px;
   }
 
 
@@ -228,31 +228,40 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
 
   .title {
     margin: 0;
-    font-size: 1.05rem;
-    font-weight: 400;
-    color: var(--text-2);
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--read);
   }
 
   .meta {
-    margin: 0.35rem 0 0;
-    font-size: 0.85rem;
+    margin: 0.45rem 0 0;
+    font-size: 0.9rem;
     color: var(--text-3);
   }
 
   .meta .mono {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
   }
 
-  .outcome {
+  /* The verdict sits right under the name: decision, stars, one-line reason */
+  .verdict {
     display: grid;
-    justify-items: end;
-    align-content: start;
-    gap: 0.45rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem 2rem;
+    align-items: center;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .score {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
   }
 
   .pill.big {
     font-size: 0.85rem;
-    padding: 0.4rem 0.85rem;
+    padding: 0.45rem 0.9rem;
   }
 
   .overall {
@@ -266,14 +275,17 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .overall-label {
-    font-weight: 600;
-    font-size: 0.9rem;
+    font-weight: 650;
+    font-size: 0.95rem;
+    color: var(--text);
   }
 
-  .filed {
+  .verdict-note {
     margin: 0;
-    font-size: 0.8rem;
-    color: var(--text-3);
+    font-size: 1.1rem;
+    line-height: 1.55;
+    color: var(--text);
+    max-width: 62ch;
   }
 
   .notice {
@@ -287,24 +299,24 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
 
   .grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-    gap: 1rem;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    gap: 1.25rem;
     align-items: start;
   }
 
   .col-main,
   .col-side {
     display: grid;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .sec {
-    padding: 1.25rem 1.35rem;
+    padding: 1.6rem 1.75rem;
   }
 
   .sec h2 {
-    font-size: 1.1rem;
-    margin: 0 0 0.85rem;
+    font-size: 1.25rem;
+    margin: 0 0 1rem;
   }
 
   .sec-head {
@@ -321,7 +333,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .sec-note {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: var(--text-3);
   }
 
@@ -330,19 +342,32 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 0.95rem;
+  }
+
+  .comp li {
+    padding: 1rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .comp li:first-child {
+    padding-top: 0.25rem;
+    border-top: none;
+  }
+
+  .comp li:last-child {
+    padding-bottom: 0;
   }
 
   .comp-top {
     display: grid;
-    grid-template-columns: 8.5rem 1fr auto;
+    grid-template-columns: 9.5rem 1fr auto;
     align-items: center;
-    gap: 0.75rem;
+    gap: 1rem;
   }
 
   .comp-name {
-    font-weight: 500;
-    font-size: 0.92rem;
+    font-weight: 650;
+    font-size: 1rem;
     color: var(--text);
   }
 
@@ -359,7 +384,7 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .seg.on {
-    background: var(--text);
+    background: #04a29f;
   }
 
   .seg.on.low {
@@ -368,26 +393,30 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
 
   .comp-score {
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: var(--text-2);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text);
   }
 
   .comp-comment {
-    margin: 0.3rem 0 0;
-    font-size: 0.9rem;
-    color: var(--text-2);
+    margin: 0.45rem 0 0;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--read);
   }
 
   .ach {
     margin: 0;
-    padding-left: 1.3rem;
+    padding-left: 1.4rem;
     display: grid;
-    gap: 0.6rem;
+    gap: 0.85rem;
   }
 
   .ach li {
-    font-size: 0.95rem;
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: var(--text);
+    padding-left: 0.2rem;
   }
 
   .ach li::marker {
@@ -398,17 +427,23 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   .cite {
     display: inline-grid;
     place-items: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 0.25rem;
+    min-width: 1.45rem;
+    height: 1.45rem;
+    padding: 0 0.3rem;
     margin-left: 0.3rem;
-    border-radius: 7px;
+    border-radius: 999px;
     background: var(--brand-soft);
-    color: var(--text);
-    font-size: 0.7rem;
+    border: 1px solid #a9f2ef;
+    color: var(--brand-ink);
+    font-size: 0.75rem;
     font-weight: 700;
-    vertical-align: 0.1em;
+    vertical-align: 0.05em;
     text-decoration: none !important;
+  }
+
+  .cite:hover {
+    background: var(--accent);
+    border-color: var(--accent);
   }
 
   .ach li.redacted .ach-text {
@@ -419,8 +454,8 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
 
   .flag {
     display: block;
-    margin-top: 0.2rem;
-    font-size: 0.8rem;
+    margin-top: 0.25rem;
+    font-size: 0.88rem;
     color: var(--red);
     font-weight: 600;
   }
@@ -434,16 +469,17 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   .two {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
+    gap: 2rem;
   }
 
   .bullets {
     margin: 0;
-    padding-left: 1.1rem;
+    padding-left: 1.15rem;
     display: grid;
-    gap: 0.45rem;
-    font-size: 0.92rem;
-    color: var(--text-2);
+    gap: 0.7rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--read);
   }
 
   .goals {
@@ -451,21 +487,22 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 0.5rem;
-    font-size: 0.92rem;
-    color: var(--text-2);
+    gap: 0.7rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--read);
   }
 
   .goals li {
     display: flex;
-    gap: 0.55rem;
+    gap: 0.65rem;
   }
 
   .check {
     flex: none;
-    width: 16px;
-    height: 16px;
-    margin-top: 0.2rem;
+    width: 17px;
+    height: 17px;
+    margin-top: 0.25rem;
     border: 1.5px solid var(--border-strong);
     border-radius: 4px;
   }
@@ -482,41 +519,30 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .mgr-name {
-    font-weight: 600;
-    font-size: 0.92rem;
+    font-weight: 650;
+    font-size: 1rem;
+    color: var(--text);
   }
 
   .mgr-role {
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     color: var(--text-3);
   }
 
   .quote {
     margin: 0;
-    padding: 0.85rem 1rem;
-    background: var(--bg);
-    border-radius: var(--radius-sm);
-    font-size: 0.92rem;
-    color: var(--text-2);
-  }
-
-  .dec-line {
-    margin: 0 0 0.5rem;
-  }
-
-  .dec-note {
-    margin: 0 0 0.9rem;
-    font-size: 0.92rem;
-    color: var(--text-2);
+    padding: 0.15rem 0 0.15rem 1.1rem;
+    border-left: 3px solid var(--accent);
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--read);
   }
 
   .kv {
     margin: 0;
     display: grid;
-    gap: 0.45rem;
-    border-top: 1px solid var(--border);
-    padding-top: 0.75rem;
-    font-size: 0.85rem;
+    gap: 0.6rem;
+    font-size: 0.92rem;
   }
 
   .kv div {
@@ -540,8 +566,8 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 0.4rem;
-    font-size: 0.82rem;
+    gap: 0.55rem;
+    font-size: 0.88rem;
   }
 
   .log li {
@@ -557,15 +583,16 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
   }
 
   .log .mono {
-    font-size: 0.78rem;
+    font-size: 0.82rem;
   }
 
   .sources ol {
     margin: 0;
     padding-left: 1.4rem;
     display: grid;
-    gap: 0.35rem;
-    font-size: 0.88rem;
+    gap: 0.55rem;
+    font-size: 0.98rem;
+    line-height: 1.5;
   }
 
   .sources li {
@@ -574,13 +601,13 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
 
   .domain {
     margin-left: 0.5rem;
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     color: var(--text-3);
   }
 
   .disclaimer {
     margin: 0.25rem 0 0;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: var(--text-3);
   }
 
@@ -626,7 +653,13 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
 
   @media (max-width: 600px) {
     .head {
-      padding: 1.1rem;
+      padding: 1.25rem;
+    }
+    .verdict {
+      grid-template-columns: 1fr;
+    }
+    .sec {
+      padding: 1.25rem;
     }
     .who {
       flex-direction: column;
@@ -636,9 +669,6 @@ const redactedCount = body.achievements.filter((a) => a.redacted).length;
       width: 52px;
       height: 52px;
       font-size: 1.05rem;
-    }
-    .outcome {
-      justify-items: start;
     }
     .two {
       grid-template-columns: 1fr;

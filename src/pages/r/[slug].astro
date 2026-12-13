@@ -4,6 +4,7 @@ import ReviewDocument from '../../components/ReviewDocument.astro';
 import PeerFeedback from '../../components/PeerFeedback.astro';
 import { findReview } from '../../lib/db';
 import { RATING_LABELS } from '../../lib/types';
+import { decisionClass } from '../../lib/ui';
 
 export const prerender = false;
 
@@ -34,10 +35,8 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
   title={title}
   description={description}
   path={`/r/${review.slug}`}
-  ogImage={`/og/v4/${review.slug}.png`}
+  ogImage={`/og/v5/${review.slug}.png`}
   markdownHref={`/r/${review.slug}.md`}
-  hero
-  band
   jsonLd={{
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -47,7 +46,7 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
     genre: 'Satire',
     about: { '@type': 'Thing', name: review.displayName },
     datePublished: review.createdAt,
-    image: `https://stack-ranked.netlify.app/og/v4/${review.slug}.png`,
+    image: `https://stack-ranked.netlify.app/og/v5/${review.slug}.png`,
     url: `https://stack-ranked.netlify.app/r/${review.slug}`,
     author: { '@type': 'Organization', name: 'Stack Ranked' },
     publisher: { '@type': 'Organization', name: 'Stack Ranked' },
@@ -55,8 +54,9 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
     isAccessibleForFree: true,
   }}
 >
+  <div class:list={['wash', 'no-print', decisionClass(review.body.decision)]} aria-hidden="true"></div>
   <div class="wrap page">
-    <p class="crumbs on-band no-print"><a href="/">Reviews</a> / <a href="/leaderboard">2026 cycle</a> / {review.displayName}</p>
+    <p class="crumbs no-print"><a href="/">Reviews</a> / <a href="/leaderboard">2026 cycle</a> / {review.displayName}</p>
     <ReviewDocument review={review} animate={fresh} cached={!fresh} />
 
     <div class="actions no-print">
@@ -73,15 +73,46 @@ const description = `${review.displayName}, ${review.body.jobTitle}. Overall rat
 
 <style>
   .page {
-    padding: 1.5rem 0 2rem;
+    padding: 1.75rem 0 2.5rem;
+  }
+  /* A soft wash in the colour of the verdict instead of a photo: calm behind text */
+  .wash {
+    --w1: #e3ecff;
+    --w2: #ece6fd;
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 460px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(247, 246, 244, 0) 0%, var(--bg) 100%),
+      linear-gradient(110deg, var(--w1) 0%, var(--w2) 100%);
+  }
+  .wash.promoted {
+    --w1: #dcfbe3;
+    --w2: #cdfbf8;
+  }
+  .wash.pip {
+    --w1: #ffe2da;
+    --w2: #fde1f6;
+  }
+  .wash.lateral {
+    --w1: #fdf0d5;
+    --w2: #ffe6da;
+  }
+  .wash.legacy {
+    --w1: #f6e6fb;
+    --w2: #e8e3fd;
   }
   .crumbs {
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     margin: 0 0 1rem;
+    color: var(--text-3);
   }
   .crumbs a {
+    color: var(--text-2);
     text-decoration: underline;
-    text-decoration-color: rgba(255, 255, 255, 0.4);
+    text-decoration-color: rgba(19, 22, 25, 0.25);
     text-underline-offset: 0.2em;
   }
   .actions {

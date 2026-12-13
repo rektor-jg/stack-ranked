@@ -215,7 +215,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
         <a class="btn" href="#intake" data-focus>Start a review</a>
       </div>
       <a class="cta-shot" href={`/r/${pipFile}`} aria-label="A filed review">
-        <img src={`/og/v4/${pipFile}.png`} alt="A filed performance review with a PIP decision" width="1200" height="630" loading="lazy" decoding="async" />
+        <img src={`/og/v5/${pipFile}.png`} alt="A filed performance review with a PIP decision" width="1200" height="630" loading="lazy" decoding="async" />
       </a>
     </div>
   </section>
@@ -227,13 +227,13 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     position: relative;
     padding-top: 70px;
     background:
-      linear-gradient(180deg, rgba(38, 34, 110, 0.5) 0%, rgba(52, 46, 140, 0.32) 45%, rgba(245, 244, 253, 0) 78%, var(--bg) 96%),
+      linear-gradient(180deg, rgba(12, 42, 42, 0.58) 0%, rgba(1, 72, 71, 0.36) 45%, rgba(247, 246, 244, 0) 78%, var(--bg) 96%),
       url('/bg/hero-files.webp') center 38% / cover no-repeat;
   }
   @media (max-width: 760px) {
     .hero-bg {
       background:
-        linear-gradient(180deg, rgba(38, 34, 110, 0.55) 0%, rgba(52, 46, 140, 0.35) 50%, rgba(245, 244, 253, 0) 80%, var(--bg) 97%),
+        linear-gradient(180deg, rgba(12, 42, 42, 0.62) 0%, rgba(1, 72, 71, 0.4) 50%, rgba(247, 246, 244, 0) 80%, var(--bg) 97%),
         url('/bg/hero-files-sm.webp') center 30% / cover no-repeat;
     }
   }
@@ -243,13 +243,13 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
   }
   h1 {
     font-size: clamp(2.6rem, 6vw, 4.4rem);
-    font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.03em;
-    color: #f5f4fd;
+    font-weight: 750;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    color: #ffffff;
     margin: 0 0 1.1rem;
     min-height: 2.16em;
-    text-shadow: 0 2px 30px rgba(20, 16, 70, 0.35);
+    text-shadow: 0 2px 30px rgba(12, 42, 42, 0.4);
   }
   .rot {
     white-space: nowrap;
@@ -258,8 +258,8 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     max-width: 36rem;
     margin: 0 auto 2rem;
     font-size: 1.05rem;
-    letter-spacing: 0.06em;
-    color: #f5f4fd;
+    letter-spacing: 0.01em;
+    color: #ffffff;
   }
   .ask {
     display: flex;
@@ -297,16 +297,16 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     flex: none;
     font: 500 0.95rem var(--sans);
     letter-spacing: 0.04em;
-    color: var(--text);
+    font-weight: 600;
+    color: var(--accent-ink);
     padding: 0.8rem 1.4rem;
     border-radius: 999px;
-    border: 1px solid rgba(46, 51, 91, 0.1);
-    background: linear-gradient(180deg, #ffffff, #e2e1f9);
-    box-shadow: 0 1px 0 #fff inset, 0 8px 18px -10px rgba(20, 16, 70, 0.6);
+    border: none;
+    background: var(--accent);
     cursor: pointer;
   }
   .ask button:hover {
-    background: linear-gradient(180deg, #ffffff, #d6d4f6);
+    background: var(--accent-hover);
   }
   .ask button:disabled {
     opacity: 0.6;
@@ -368,12 +368,10 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     max-width: 1220px;
     margin: 0 auto;
     padding: 18px;
-    border-radius: 34px;
-    background: rgba(255, 255, 255, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    box-shadow: 0 40px 80px -40px rgba(46, 51, 91, 0.45);
+    border-radius: 30px;
+    background: var(--grad-peach-mint);
+    border: none;
+    box-shadow: 0 40px 80px -40px rgba(19, 22, 25, 0.35);
     transform-origin: 50% 0%;
   }
   @supports (animation-timeline: view()) {
@@ -425,7 +423,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
   .side-nav .on {
     color: var(--text);
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.75);
   }
   .side-foot {
     margin: auto 0 0;
@@ -437,8 +435,8 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     padding: 1.6rem 1.7rem 1.3rem;
     min-width: 0;
     border-radius: 24px;
-    background: #fcfbff;
-    box-shadow: 0 1px 2px rgba(46, 51, 91, 0.06);
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(19, 22, 25, 0.06);
   }
   .pane {
     position: relative;
@@ -454,7 +452,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     display: block;
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, #6d6fe0, #2e335b);
+    background: linear-gradient(90deg, #32e6e2, #065eff);
     border-radius: 0 3px 3px 0;
     transition: width 700ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 400ms ease;
   }
@@ -540,7 +538,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     gap: 0.9rem;
     padding: 1.1rem 1.2rem;
     border-radius: 18px;
-    background: linear-gradient(135deg, #eceafd, #dcdaf8);
+    background: linear-gradient(120deg, #defffe 0%, #edf4ff 60%, #fcf0fb 100%);
   }
   .emp .avatar {
     box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
@@ -570,7 +568,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
   .tile {
     padding: 0.95rem 1rem;
     border-radius: 18px;
-    background: #f1f0fc;
+    background: #f7f6f4;
     min-width: 0;
   }
   .tile p {
@@ -605,10 +603,10 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
   .bar i {
     height: 5px;
     border-radius: 3px;
-    background: #dedcf3;
+    background: #e7e5e0;
   }
   .bar i.on {
-    background: var(--text);
+    background: #04a29f;
   }
   .list {
     border-radius: 18px;
@@ -640,7 +638,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     justify-content: space-between;
     gap: 1rem;
     padding: 0.65rem 0;
-    border-top: 1px solid #eeedf8;
+    border-top: 1px solid #f0eeea;
     font-size: 0.92rem;
     color: var(--text);
   }
@@ -722,7 +720,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
   .names a {
     font: 700 1.5rem var(--display);
     letter-spacing: -0.02em;
-    color: #a3a6c2;
+    color: #b8b4ad;
   }
   .names a:hover {
     color: var(--text);
@@ -764,7 +762,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     display: grid;
     padding: 1.3rem;
     border-radius: 18px;
-    background: var(--surface-2);
+    background: var(--grad-blue-violet);
   }
   .node {
     display: flex;
@@ -789,7 +787,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     width: 2px;
     height: 14px;
     margin-left: 1.4rem;
-    background: var(--border-strong);
+    background: rgba(255, 255, 255, 0.7);
   }
   .chip {
     position: absolute;
@@ -798,7 +796,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     padding: 0.35rem 0.85rem;
     border-radius: 999px;
     font-size: 0.78rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--accent-ink);
     background: var(--accent);
   }
@@ -806,12 +804,12 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     position: relative;
     padding: 1.15rem 1.3rem;
     border-radius: 18px;
-    background: var(--surface-2);
+    background: var(--grad-peach-mint);
   }
   .mini-code {
     margin: 0 0 0.6rem;
     font-size: 0.75rem;
-    color: var(--brand);
+    color: var(--brand-ink);
   }
   .mini-row {
     display: grid;
@@ -819,7 +817,7 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     align-items: center;
     gap: 0.6rem;
     padding: 0.55rem 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid rgba(19, 22, 25, 0.1);
     font-size: 0.92rem;
   }
   .mini-row a {
@@ -841,31 +839,32 @@ const pipFile = recent.find((r) => r.decision === 'Performance Improvement Plan'
     padding: 2.75rem 0 2.75rem 3rem;
     overflow: hidden;
     border: none;
-    background:
-      linear-gradient(120deg, rgba(38, 34, 110, 0.82), rgba(70, 62, 170, 0.55)),
-      url('/bg/hero-files-sm.webp') center / cover no-repeat;
+    background: var(--grad-pink-orange);
   }
   .cta h2 {
     font-size: clamp(1.9rem, 3.6vw, 2.7rem);
     line-height: 1.12;
-    color: #f5f4fd;
+    color: #ffffff;
     margin: 0 0 0.75rem;
   }
   .cta p {
     margin: 0 0 1.6rem;
-    color: rgba(245, 244, 253, 0.9);
+    color: rgba(255, 255, 255, 0.92);
   }
   .cta .btn {
-    background: linear-gradient(180deg, #ffffff, #e2e1f9);
+    background: #ffffff;
     color: var(--text);
+  }
+  .cta .btn:hover {
+    background: #f0eeea;
   }
   .cta-shot {
     display: block;
     margin-right: -2.5rem;
     border-radius: 18px 0 0 18px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    box-shadow: -20px 20px 60px -20px rgba(20, 16, 70, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: -20px 20px 60px -20px rgba(19, 22, 25, 0.4);
   }
   .cta-shot img {
     display: block;

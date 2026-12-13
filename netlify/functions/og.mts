@@ -11,23 +11,23 @@ import { decisionLabel, hue, initials, TYPE_ICONS } from '../../src/lib/ui';
 /** GET /og/{slug}.png → 1200×630 share card for a review. /og/_home.png → site card. */
 
 const C = {
-  bg: '#f5f4fd',
+  bg: '#f7f6f4',
   surface: '#ffffff',
-  border: '#e4e2f5',
-  text: '#2e335b',
-  text2: '#555a7e',
-  text3: '#7f83a2',
-  brand: '#2e335b',
-  star: '#f2a516',
-  starOff: '#d9d7ec',
+  border: '#e7e5e0',
+  text: '#131619',
+  text2: '#4a4741',
+  text3: '#736f67',
+  brand: '#016968',
+  star: '#fdcb65',
+  starOff: '#dad8d2',
 };
 
 const PILL: Record<string, [string, string]> = {
-  Promoted: ['#e3f6ec', '#1f7a4d'],
-  'Performance Improvement Plan': ['#fdecee', '#c23a45'],
-  'Lateral Move': ['#fbf1dc', '#96650f'],
-  'Promoted to Legacy': ['#efe8fb', '#6a3fb5'],
-  Retained: ['#e9e8fb', '#3d44b0'],
+  Promoted: ['#e7fce9', '#228240'],
+  'Performance Improvement Plan': ['#ffeceb', '#c4243a'],
+  'Lateral Move': ['#fdf6e8', '#8c6919'],
+  'Promoted to Legacy': ['#fdf3fe', '#612d68'],
+  Retained: ['#f3f7ff', '#0049d0'],
 };
 
 function asset(rel: string): string {
@@ -71,9 +71,9 @@ function logo(): Node {
     { alignItems: 'center', gap: 12 },
     el(
       { width: 34, height: 34, borderRadius: 9, background: '#ffffff', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4 },
-      el({ width: 16, height: 4, borderRadius: 2, background: '#2e335b' }, ''),
-      el({ width: 16, height: 4, borderRadius: 2, background: '#2e335b' }, ''),
-      el({ width: 16, height: 4, borderRadius: 2, background: 'rgba(46,51,91,0.45)' }, ''),
+      el({ width: 16, height: 4, borderRadius: 2, background: '#131619' }, ''),
+      el({ width: 16, height: 4, borderRadius: 2, background: '#131619' }, ''),
+      el({ width: 16, height: 4, borderRadius: 2, background: 'rgba(19,22,25,0.45)' }, ''),
     ),
     el({ fontFamily: 'Display', fontWeight: 700, fontSize: 28, color: '#ffffff' }, 'Stack Ranked'),
   );
@@ -113,12 +113,12 @@ function frame(inner: Node[]): Node {
       style: { display: 'flex', position: 'relative', width: 1200, height: 630, overflow: 'hidden' },
       children: [
         { type: 'img', props: { src: heroDataUri, width: 1200, height: 675, style: { position: 'absolute', top: -20, left: 0, width: 1200, height: 675 } } },
-        el({ position: 'absolute', top: 0, left: 0, width: 1200, height: 630, backgroundImage: 'linear-gradient(180deg, rgba(38,34,110,0.55) 0%, rgba(52,46,140,0.35) 100%)' }, ''),
+        el({ position: 'absolute', top: 0, left: 0, width: 1200, height: 630, backgroundImage: 'linear-gradient(180deg, rgba(12,42,42,0.6) 0%, rgba(1,72,71,0.38) 100%)' }, ''),
         el(
           { position: 'absolute', top: 0, left: 0, width: 1200, height: 630, padding: '34px 56px 44px', boxSizing: 'border-box', flexDirection: 'column', gap: 24 },
           el({ justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.3)', paddingBottom: 18 }, logo(), el({ fontFamily: 'Sans', fontSize: 22, color: 'rgba(255,255,255,0.9)', letterSpacing: 1 }, 'Review cycle 2026')),
           el(
-            { flexGrow: 1, flexDirection: 'column', background: 'rgba(255,255,255,0.92)', border: '2px solid rgba(255,255,255,0.9)', borderRadius: 30, padding: '34px 44px', boxShadow: '0 30px 60px rgba(20,16,70,0.35)' },
+            { flexGrow: 1, flexDirection: 'column', background: '#ffffff', border: '6px solid rgba(142,251,247,0.9)', borderRadius: 30, padding: '30px 40px', boxShadow: '0 30px 60px rgba(12,42,42,0.35)' },
             ...inner,
           ),
         ),
@@ -132,7 +132,7 @@ function monogram(name: string, slug: string, type: string): Node {
   const icon = TYPE_ICONS[type];
   const badge: Node | null = icon
     ? el(
-        { position: 'absolute', right: -6, bottom: -6, width: 48, height: 48, borderRadius: 24, background: '#ffffff', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(46,51,91,0.2)', color: `hsl(${h}, 40%, 32%)` },
+        { position: 'absolute', right: -6, bottom: -6, width: 48, height: 48, borderRadius: 24, background: '#ffffff', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(19,22,25,0.2)', color: `hsl(${h}, 40%, 32%)` },
         {
           type: 'svg',
           props: {
@@ -170,7 +170,7 @@ function homeCard(): Node {
     el(
       { marginTop: 14, fontFamily: 'Display', fontWeight: 700, fontSize: 80, lineHeight: 1.02, letterSpacing: -2, color: C.text, flexWrap: 'wrap' },
       'What if ',
-      el({ color: '#4a4fc4', marginLeft: 18, marginRight: 18 }, 'Netlify'),
+      el({ color: '#016968', marginLeft: 18, marginRight: 18 }, 'Netlify'),
       'were your employee?',
     ),
     el(

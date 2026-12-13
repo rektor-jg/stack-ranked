@@ -2,39 +2,43 @@
 @import '@fontsource-variable/inter/wght.css';
 
 :root {
-  --bg: #f5f4fd;
+  /* Netlify palette: warm grays, off-black ink, bright teal actions, vivid gradient frames */
+  --bg: #f7f6f4;
   --surface: #ffffff;
-  --surface-2: #f0effb;
-  --border: #e4e2f5;
-  --border-strong: #d0cdea;
-  --text: #2e335b;
-  --text-2: #555a7e;
-  --text-3: #7f83a2;
-  --brand: #4a4fc4;
-  --brand-ink: #2e335b;
-  --brand-soft: #e9e8fb;
-  --accent: #2e335b;
-  --accent-hover: #3b4172;
-  --accent-ink: #f5f4fd;
-  --green: #1f7a4d;
-  --green-soft: #e3f6ec;
-  --red: #c23a45;
-  --red-soft: #fdecee;
-  --amber: #96650f;
-  --amber-soft: #fbf1dc;
-  --violet: #6a3fb5;
-  --violet-soft: #efe8fb;
-  --cobalt: #3d44b0;
-  --cobalt-soft: #e9e8fb;
-  --gray-soft: #eeedf8;
-  --star: #f2a516;
+  --surface-2: #f0eeea;
+  --border: #e7e5e0;
+  --border-strong: #d4d1ca;
+  --text: #131619;
+  --text-2: #4a4741;
+  --text-3: #736f67;
+  --brand: #016968;
+  --brand-ink: #014847;
+  --brand-soft: #defffe;
+  --accent: #32e6e2;
+  --accent-hover: #14d8d4;
+  --accent-ink: #0c2a2a;
+  --green: #228240;
+  --green-soft: #e7fce9;
+  --red: #c4243a;
+  --red-soft: #ffeceb;
+  --amber: #8c6919;
+  --amber-soft: #fdf6e8;
+  --violet: #612d68;
+  --violet-soft: #fdf3fe;
+  --cobalt: #0049d0;
+  --cobalt-soft: #f3f7ff;
+  --gray-soft: #f0eeea;
+  --star: #fdcb65;
+  --grad-peach-mint: linear-gradient(110deg, #feb399 0%, #ffcab8 35%, #8efbf7 100%);
+  --grad-pink-orange: linear-gradient(120deg, #ff7542 0%, #ef7feb 100%);
+  --grad-blue-violet: linear-gradient(120deg, #065eff 0%, #9b80ed 100%);
   --display: 'Manrope Variable', Manrope, ui-sans-serif, system-ui, sans-serif;
   --sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --radius: 22px;
+  --radius: 24px;
   --radius-sm: 14px;
-  --shadow: 0 1px 2px rgba(46, 51, 91, 0.04);
-  --shadow-lg: 0 30px 60px -30px rgba(46, 51, 91, 0.35);
+  --shadow: none;
+  --shadow-lg: 0 30px 60px -30px rgba(19, 22, 25, 0.3);
   color-scheme: light;
 }
 
@@ -57,7 +61,7 @@ body {
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.6;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.005em;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -70,10 +74,10 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text);
   text-wrap: balance;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
 }
 
 strong {
@@ -139,10 +143,10 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(245, 244, 253, 0.72);
+  background: rgba(247, 246, 244, 0.85);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border-bottom: 1px solid rgba(46, 51, 91, 0.12);
+  border-bottom: 1px solid var(--border);
   transition: background 200ms ease, border-color 200ms ease;
 }
 
@@ -176,7 +180,7 @@ body.has-hero .appbar:not(.scrolled) .logo-mark {
 
 body.has-hero .appbar:not(.scrolled) .logo-mark span {
   background: var(--text);
-  box-shadow: 0 -4.5px 0 var(--text), 0 4.5px 0 rgba(46, 51, 91, 0.45);
+  box-shadow: 0 -4.5px 0 var(--text), 0 4.5px 0 rgba(19, 22, 25, 0.45);
 }
 
 .logo {
@@ -219,8 +223,8 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
 .nav a {
   color: var(--text);
   padding: 0.4rem 0.8rem;
-  letter-spacing: 0.06em;
-  font-weight: 400;
+  letter-spacing: 0;
+  font-weight: 450;
 }
 
 .nav a[aria-current='page'] {
@@ -240,7 +244,7 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid #efede8;
   border-radius: var(--radius);
 }
 
@@ -250,7 +254,7 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
   gap: 0.4rem;
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
@@ -299,7 +303,7 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
 }
 
 .stars .off {
-  color: #d9d7ec;
+  color: #dad8d2;
 }
 
 .avatar {
@@ -350,7 +354,7 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
   place-items: center;
   background: #fff;
   color: hsl(var(--hue) 40% 32%);
-  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(46, 51, 91, 0.18);
+  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(19, 22, 25, 0.18);
 }
 
 .type-badge svg {
@@ -363,9 +367,9 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  font: 500 0.95rem/1 var(--sans);
-  letter-spacing: 0.05em;
-  padding: 0.85rem 1.5rem;
+  font: 550 0.95rem/1 var(--sans);
+  letter-spacing: 0;
+  padding: 0.85rem 1.4rem;
   border-radius: 999px;
   border: 1px solid transparent;
   background: var(--accent);
@@ -379,18 +383,23 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
   color: var(--accent-ink);
 }
 
-.btn.secondary,
-.btn.soft {
-  background: linear-gradient(180deg, #ffffff, #e6e5fa);
+.btn.secondary {
+  background: #e7e5e0;
   color: var(--text);
-  border-color: rgba(46, 51, 91, 0.12);
-  box-shadow: 0 1px 0 #fff inset, 0 6px 16px -8px rgba(46, 51, 91, 0.35);
 }
 
-.btn.secondary:hover,
-.btn.soft:hover {
-  background: linear-gradient(180deg, #ffffff, #dcdaf7);
+.btn.secondary:hover {
+  background: #dad8d2;
   color: var(--text);
+}
+
+.btn.soft {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn.soft:hover {
+  background: var(--accent-hover);
 }
 
 .btn:disabled {
@@ -465,7 +474,7 @@ body.has-hero .appbar:not(.scrolled) .logo-mark span {
   z-index: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(38, 34, 110, 0.6) 0%, rgba(52, 46, 140, 0.4) 50%, rgba(245, 244, 253, 0) 86%, var(--bg) 100%),
+    linear-gradient(180deg, rgba(12, 42, 42, 0.62) 0%, rgba(1, 72, 71, 0.4) 50%, rgba(247, 246, 244, 0) 86%, var(--bg) 100%),
     url('/bg/hero-files-sm.webp') center 42% / cover no-repeat;
 }
 
@@ -480,11 +489,11 @@ body.has-hero main > .page {
 
 .on-band,
 .on-band a {
-  color: #f5f4fd;
+  color: #ffffff;
 }
 
 .on-band .eyebrow {
-  color: rgba(245, 244, 253, 0.8);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 /* Smooth page changes; the employee card morphs into the review header ---- */
