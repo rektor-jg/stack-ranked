@@ -2,7 +2,7 @@ import type { Review } from './types';
 import { RATING_LABELS } from './types';
 import { cleanTitle } from './ui';
 
-const SITE = process.env.URL || 'https://stack-ranked.netlify.app';
+const SITE = 'https://stack-ranked.netlify.app';
 
 /** Plain-markdown version of a review, for agents and anything that prefers text. */
 export function reviewToMarkdown(review: Review): string {

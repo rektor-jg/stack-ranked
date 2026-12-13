@@ -14,7 +14,7 @@ import type { ReviewEvent } from '../../src/lib/types';
  * Agents can request reviews, read them as markdown, check the stack rank
  * and leave peer feedback, which is labelled "via agent".
  */
-const SITE = process.env.URL || 'https://stack-ranked.netlify.app';
+const SITE = 'https://stack-ranked.netlify.app';
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 
 function buildServer(ip: string) {
