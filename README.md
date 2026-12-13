@@ -1,10 +1,20 @@
 # Stack Ranked
 
+![Stack Ranked: type a company, a tool or a habit and HR files its 2026 performance review](docs/screens/cover.jpg)
+
 **What if Netlify were your employee?** Type any company, tool or habit and Stack Ranked treats it like one: a deadpan HR system files its 2026 annual performance review in seconds: competency scores, key achievements built only from real, cited 2026 events, areas for development, and a decision. Promoted, or PIP.
 
 **Live:** https://stack-ranked.netlify.app · try [Netlify](https://stack-ranked.netlify.app/r/netlify), [Friday deploys](https://stack-ranked.netlify.app/r/friday-deploys), or the [stack rank](https://stack-ranked.netlify.app/leaderboard)
 
 Built for **Netlify Unwrapped 2026**, Track 2, theme **Year in review**, on **Netlify AI Gateway** and **Netlify Database**.
+
+| Promoted | Performance Improvement Plan |
+| --- | --- |
+| ![Netlify's review: Promoted, four stars, competencies and manager feedback](docs/screens/review-promoted.jpg) | ![Reply-all's review: PIP, two stars, red competency bars](docs/screens/review-pip.jpg) |
+| **The stack rank**, computed live in Netlify Database | **Satire with receipts**, four models through one gateway |
+| ![The 2026 Stack Rank table with outcomes](docs/screens/stack-rank.jpg) | ![The home page section explaining AI Gateway and Netlify Database](docs/screens/built-on-netlify.jpg) |
+
+![Three phones: the home page, a PIP review and the stack rank](docs/screens/mobile.jpg)
 
 ## For judges, in 30 seconds
 
