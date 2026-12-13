@@ -8,7 +8,7 @@ const { slug, name } = Astro.props;
 
 <section class="peer card no-print" aria-labelledby="peer-h" data-peer={slug}>
   <h2 id="peer-h">360° feedback</h2>
-  <p class="hint">Worked with {name} this year? Leave one line for their file. Anonymous, moderated, 140 characters.</p>
+  <p class="hint">Worked with {name} this year? Leave one line for their file. Anonymous and moderated, 140 characters; we keep a salted hash of your IP to stop spam.</p>
   <ul class="notes" role="list" aria-live="polite">
     <li class="empty">Loading the file…</li>
   </ul>
