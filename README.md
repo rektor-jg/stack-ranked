@@ -72,4 +72,4 @@ On the Netlify Free plan the AI Gateway is available to deployed functions only;
 
 ---
 
-Built December 10–14, 2026. Satire: reviews are written by AI from public sources and checked by a second model. Accountable human: Jacob Mountain.
+Built December 10–14, 2026. Satire: reviews are written by AI from public sources and checked by a second model. Accountable human: Jakub Góra.
